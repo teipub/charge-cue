@@ -4,6 +4,14 @@
 
 블루투스 기기(헤드셋, 마우스, 키보드 등)의 배터리 잔량을 트레이/메뉴바에서 보여주고, 충전이 필요하거나 충전이 끝났을 때 알려주는 데스크톱 앱입니다. (Kotlin Multiplatform + Compose Desktop)
 
+<img src="docs/images/settings-ko.png" alt="ChargeCue 설정 창" width="400">
+
+- 메뉴바/트레이에서 기기별 배터리 잔량을 한눈에 확인합니다.
+- 잔량이 낮거나 충전이 끝나면 알림을 보냅니다. 낮은 상태가 계속되면 원하는 간격으로 다시 알려줄 수도 있습니다.
+- 기기별로 알림 기준을 따로 정할 수 있고, 이어버드는 L/R/케이스를 각각 다룹니다.
+- 절전에서 깨어나면 블루투스가 재연결된 뒤 바로 잔량을 다시 확인합니다.
+- UI는 시스템 언어에 따라 한국어/영어로 표시됩니다.
+
 ## 설치
 
 [Releases](../../releases/latest)에서 OS에 맞는 파일을 받아 설치합니다.
@@ -46,6 +54,8 @@ xattr -dr com.apple.quarantine /Applications/ChargeCue.app
 ./gradlew :shared:probe -PprobeArgs="--watch"        # 변화 감시
 ./gradlew :shared:probe -PprobeArgs="--dump <dir>"   # 원시 데이터 덤프
 ```
+
+`CHARGECUE_DEMO=1 ./gradlew :desktopApp:run`으로 실제 기기·설정 파일과 무관한 데모 데이터(가짜 기기, 임시 저장소, 알림 없음)로 실행할 수 있습니다(스크린샷용; `CHARGECUE_OPEN_SETTINGS=1`이면 설정 창을 바로 엽니다).
 
 패키징은 해당 OS에서만 가능합니다: `./gradlew :desktopApp:packageDmg|packageMsi|packageDeb` (`-PappVersion=1.0.7`로 버전 지정, 기본값 `<appVersionBase>.0`).
 

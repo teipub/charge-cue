@@ -4,7 +4,13 @@
 
 A desktop app that shows the battery levels of your Bluetooth devices (headsets, mice, keyboards, and more) in the system tray / menu bar, and notifies you when a device needs charging or has finished charging. (Kotlin Multiplatform + Compose Desktop)
 
-The UI is available in Korean and English and follows your system language.
+<img src="docs/images/settings-en.png" alt="ChargeCue settings window" width="400">
+
+- See each device's battery level at a glance in the menu bar / tray.
+- Get notified when a battery is low or charging has finished. If a battery stays low, you can be reminded again at an interval you choose.
+- Set alert thresholds per device; earbuds are handled per L / R / case.
+- After the computer wakes from sleep, levels are re-checked right away once Bluetooth reconnects.
+- The UI is shown in Korean or English depending on your system language.
 
 ## Installation
 
@@ -48,6 +54,8 @@ You only need to do this once, on the first install.
 ./gradlew :shared:probe -PprobeArgs="--watch"        # Watch for changes
 ./gradlew :shared:probe -PprobeArgs="--dump <dir>"   # Dump raw data
 ```
+
+Set `CHARGECUE_DEMO=1` (e.g. `CHARGECUE_DEMO=1 ./gradlew :desktopApp:run`) to run with demo data that is independent of real devices and your settings files (fake devices, temporary storage, no notifications). It is meant for screenshots; add `CHARGECUE_OPEN_SETTINGS=1` to open the settings window at launch.
 
 Packaging only works on the matching OS: `./gradlew :desktopApp:packageDmg|packageMsi|packageDeb` (set the version with `-PappVersion=1.0.7`; defaults to `<appVersionBase>.0`).
 

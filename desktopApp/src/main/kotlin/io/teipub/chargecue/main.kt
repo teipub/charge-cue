@@ -27,6 +27,7 @@ import io.teipub.chargecue.platform.NotificationPermission
 import io.teipub.chargecue.platform.NotificationSettingsLauncher
 import io.teipub.chargecue.platform.SingleInstance
 import io.teipub.chargecue.platform.SystemNotifier
+import io.teipub.chargecue.provider.DemoBatteryProvider
 import io.teipub.chargecue.provider.HostOs
 import io.teipub.chargecue.provider.ProviderFactory
 import io.teipub.chargecue.ui.AutoStartUi
@@ -68,14 +69,23 @@ fun main() {
         System.setProperty("apple.awt.application.appearance", "system")
     }
     // 중복 실행 방지: 이미 실행 중이면 그 인스턴스에 설정 창을 열도록 알리고 종료한다.
-    val instanceDir = FileStateStore.defaultDirectory()
+    // 데모 모드(README 스크린샷용): 가짜 기기, 임시 디렉터리 저장소·잠금, 알림 무시. 실제 설정/상태 파일을 건드리지 않는다.
+    val demo = System.getenv("CHARGECUE_DEMO") == "1"
+    val demoDir = if (demo) java.nio.file.Files.createTempDirectory("chargecue-demo") else null
+    val instanceDir = demoDir ?: FileStateStore.defaultDirectory()
     val instance = SingleInstance.acquire(instanceDir)
     if (instance == null) {
         val signaled = SingleInstance.signalRunning(instanceDir)
         println("ChargeCue가 이미 실행 중입니다. 기존 인스턴스에 설정 창 열기를 요청했습니다(성공=$signaled). 종료합니다.")
         return
     }
-    val store = FileStateStore()
+    val store = if (demoDir != null) {
+        FileStateStore(demoDir).also {
+            it.saveState(io.teipub.chargecue.monitor.PersistedState(knownDevices = DemoBatteryProvider.seedKnownDevices(System.currentTimeMillis())))
+        }
+    } else {
+        FileStateStore()
+    }
     val autoStart = AutoStart.create(os)
     val trayAvailable = SystemTray.isSupported()
 
@@ -94,11 +104,11 @@ fun main() {
         }
         val monitor = remember {
             BatteryMonitor(
-                provider = ProviderFactory.create(os),
+                provider = if (demo) DemoBatteryProvider() else ProviderFactory.create(os),
                 store = store,
-                onNotification = { notifier.send(it) },
+                onNotification = { if (!demo) notifier.send(it) },
                 clock = System::currentTimeMillis,
-                onResolved = { notifier.resolve(it) },
+                onResolved = { if (!demo) notifier.resolve(it) },
             )
         }
         val snapshot by monitor.snapshot.collectAsState()
