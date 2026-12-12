@@ -21,13 +21,15 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "io.teipub.chargecue"
+            packageName = "ChargeCue"
+            // XML 파싱(ioreg plist), 로깅에 필요한 JDK 모듈
+            modules("java.xml", "java.logging")
             packageVersion = "1.0.0"
 
             macOS {
                 bundleID = "io.teipub.chargecue"
-                // Dock에 아이콘을 숨기고 상단 트레이 전용 앱으로 동작하게 하려면 아래 주석 해제
-                // infoPlist { extraKeysRawXml = "<key>LSUIElement</key><true/>" }
+                // Dock 아이콘 없이 메뉴바에만 상주
+                infoPlist { extraKeysRawXml = "<key>LSUIElement</key><true/>" }
             }
             windows {
                 menuGroup = "ChargeCue"

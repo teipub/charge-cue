@@ -46,7 +46,7 @@ object AlertEngine {
     }
 
     /** 기기 판독값을 알림 대상별 잔량으로 바꾼다. */
-    internal fun targetLevels(device: BluetoothDeviceBattery, cfg: EffectiveAlertSettings): List<Pair<AlertTarget, Int>> {
+    fun targetLevels(device: BluetoothDeviceBattery, cfg: EffectiveAlertSettings): List<Pair<AlertTarget, Int>> {
         val byComponent = device.readings.associate { it.component to it.level }
         return buildList {
             byComponent[BatteryComponent.MAIN]?.let { add(AlertTarget.MAIN to it) }

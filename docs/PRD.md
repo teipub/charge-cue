@@ -292,7 +292,7 @@ desktopApp/
 | OS | 1차 | 폴백 |
 | --- | --- | --- |
 | Windows | Compose `TrayState.sendNotification` (AWT `TrayIcon.displayMessage`, 토스트로 표시) | — |
-| macOS | Compose `TrayState.sendNotification` | `osascript -e 'display notification "…" with title "…"'` |
+| macOS | `osascript` `display notification` (제목·본문은 argv로 전달) | Compose `TrayState.sendNotification` |
 | Linux | `notify-send` (libnotify) | Compose `TrayState.sendNotification` |
 
 - macOS에서는 AWT 알림이 구식 API를 써서 최신 OS에서 표시되지 않을 수 있다. 설정의 "테스트 알림"(F-SET-5)으로 확인하고, 사용자가 방식을 고를 수 있게 한다.

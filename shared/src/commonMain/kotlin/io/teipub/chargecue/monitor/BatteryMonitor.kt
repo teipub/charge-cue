@@ -42,17 +42,20 @@ class BatteryMonitor(
     private val clock: () -> Long,
 ) {
     private val mutex = Mutex()
-    private var settings: AppSettings = store.loadSettings().normalized()
+    private val _settings = MutableStateFlow(store.loadSettings().normalized())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
     private var state: PersistedState = store.loadState()
 
     private val _snapshot = MutableStateFlow(MonitorSnapshot(devices = statuses(emptyList())))
     val snapshot: StateFlow<MonitorSnapshot> = _snapshot.asStateFlow()
 
-    val currentSettings: AppSettings get() = settings
+    val currentSettings: AppSettings get() = _settings.value
 
     suspend fun updateSettings(newSettings: AppSettings) = mutex.withLock {
-        settings = newSettings.normalized()
-        store.saveSettings(settings)
+        val normalized = newSettings.normalized()
+        if (normalized == _settings.value) return@withLock
+        _settings.value = normalized
+        store.saveSettings(normalized)
     }
 
     suspend fun pollOnce() = mutex.withLock {
@@ -63,7 +66,7 @@ class BatteryMonitor(
             return@withLock
         }
 
-        val evaluation = AlertEngine.evaluate(devices, settings, state.alerts, now)
+        val evaluation = AlertEngine.evaluate(devices, _settings.value, state.alerts, now)
         val known = state.knownDevices.toMutableMap()
         for (d in devices.filter { it.isConnected }) {
             known[d.id] = KnownDevice(
@@ -87,7 +90,7 @@ class BatteryMonitor(
     suspend fun run() {
         while (true) {
             pollOnce()
-            delay(settings.pollIntervalSeconds.seconds)
+            delay(_settings.value.pollIntervalSeconds.seconds)
         }
     }
 

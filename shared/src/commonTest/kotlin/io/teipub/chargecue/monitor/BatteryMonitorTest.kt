@@ -111,3 +111,13 @@ class BatteryMonitorTest {
         assertEquals(30, m.currentSettings.pollIntervalSeconds)
     }
 }
+
+class BatteryMonitorSettingsFlowTest {
+    @Test
+    fun settingsFlowReflectsUpdates() = runTest {
+        val store = MemoryStore()
+        val m = BatteryMonitor({ Result.success(emptyList()) }, store, {}, { 0L })
+        m.updateSettings(m.settings.value.copy(pollIntervalSeconds = 120))
+        assertEquals(120, m.settings.value.pollIntervalSeconds)
+    }
+}
