@@ -1,0 +1,112 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# main 푸시(릴리스)는 취소하지 않고, PR만 새 실행이 오면 이전 실행을 취소
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          base=$(grep -E '^appVersionBase=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if ! [[ "$base" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "appVersionBase 형식 오류: '$base'" >&2
+            exit 1
+          fi
+          echo "version=${base}.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            task: packageDmg
+            dir: dmg
+            ext: dmg
+            out: ChargeCue-${{ needs.version.outputs.version }}-arm64.dmg
+          - os: windows-latest
+            task: packageMsi
+            dir: msi
+            ext: msi
+            out: ChargeCue-${{ needs.version.outputs.version }}-x64.msi
+          - os: ubuntu-latest
+            task: packageDeb
+            dir: deb
+            ext: deb
+            out: charge-cue_${{ needs.version.outputs.version }}_amd64.deb
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Linux 패키징 의존성 설치
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot binutils
+      - name: 테스트
+        run: ./gradlew :shared:jvmTest
+      - name: 패키징
+        run: ./gradlew :desktopApp:${{ matrix.task }} -PappVersion=${{ needs.version.outputs.version }}
+      - name: 산출물 이름 정리
+        run: |
+          dir=desktopApp/build/compose/binaries/main/${{ matrix.dir }}
+          ls -l "$dir"
+          # 예상 파일명이 다를 수 있어 확장자 기준으로 단일 파일을 찾는다
+          files=("$dir"/*.${{ matrix.ext }})
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "산출물이 정확히 1개가 아님: ${files[*]}" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          cp "${files[0]}" "dist/${{ matrix.out }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.out }}
+          path: dist/${{ matrix.out }}
+          if-no-files-found: error
+
+  release:
+    # 빌드가 하나라도 실패하면 실행되지 않는다(부분 릴리스 금지)
+    needs: [version, build]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -l dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: ChargeCue ${{ needs.version.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: dist/*

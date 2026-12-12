@@ -1,29 +1,44 @@
-This is a Kotlin Multiplatform project targeting Desktop (JVM).
+# ChargeCue
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-    - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-    - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-      For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-      the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-      Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-      folder is the appropriate location.
+블루투스 기기(헤드셋, 마우스, 키보드 등)의 배터리 잔량을 트레이/메뉴바에서 보여주고, 충전이 필요하거나 충전이 끝났을 때 알려주는 데스크톱 앱입니다. (Kotlin Multiplatform + Compose Desktop)
 
-### Running the apps
+## 설치
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and
-options:
+[Releases](../../releases/latest)에서 OS에 맞는 파일을 받아 설치합니다.
 
-- Desktop app:
-    - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-    - Standard run: `./gradlew :desktopApp:run`
+| OS | 파일 |
+| --- | --- |
+| macOS (Apple Silicon만 지원) | `ChargeCue-<버전>-arm64.dmg` |
+| Windows | `ChargeCue-<버전>-x64.msi` |
+| Linux (Debian/Ubuntu) | `charge-cue_<버전>_amd64.deb` |
 
-### Running tests
+### macOS: 서명되지 않은 앱 안내
+앱이 서명/공증되어 있지 않아 처음 실행할 때 Gatekeeper가 막을 수 있습니다.
+`/Applications`의 ChargeCue를 우클릭 후 **열기**를 선택하거나, 터미널에서 아래 명령을 실행하세요.
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+```sh
+xattr -dr com.apple.quarantine /Applications/ChargeCue.app
+```
 
-- Desktop tests: `./gradlew :shared:jvmTest`
+### Windows: SmartScreen 안내
+코드 서명이 없어 "Windows의 PC 보호" 경고가 뜰 수 있습니다. **추가 정보 → 실행**을 선택하세요.
 
----
+### Linux: 트레이와 배터리 안내
+- GNOME은 기본적으로 트레이 아이콘을 표시하지 않습니다. AppIndicator 확장(예: `gnome-shell-extension-appindicator`)이 필요합니다.
+- BlueZ에서 헤드셋 등의 배터리 잔량을 읽으려면 `/etc/bluetooth/main.conf`에 `Experimental = true`가 필요할 수 있습니다(설정 후 `bluetooth` 서비스 재시작).
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## 개발
+
+```sh
+./gradlew :desktopApp:run        # 앱 실행
+./gradlew :shared:jvmTest        # 테스트
+./gradlew :shared:probe          # 배터리 수집 PoC 1회 실행
+./gradlew :shared:probe -PprobeArgs="--watch"        # 변화 감시
+./gradlew :shared:probe -PprobeArgs="--dump <dir>"   # 원시 데이터 덤프
+```
+
+패키징은 해당 OS에서만 가능합니다: `./gradlew :desktopApp:packageDmg|packageMsi|packageDeb` (`-PappVersion=1.0.7`로 버전 지정, 기본값 `<appVersionBase>.0`).
+
+## 릴리스
+
+`main`에 푸시하면 GitHub Actions가 3개 OS에서 테스트와 빌드를 수행하고, 모두 성공하면 `v<appVersionBase>.<run_number>` 태그로 정식 Release를 자동 생성합니다. 하나라도 실패하면 릴리스는 만들어지지 않습니다. 메이저/마이너 버전을 올리려면 `gradle.properties`의 `appVersionBase`를 수정하세요. 자세한 내용은 [docs/PRD.md](docs/PRD.md) 9장을 참고하세요.
