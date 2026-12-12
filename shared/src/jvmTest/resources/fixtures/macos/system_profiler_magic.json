@@ -1,0 +1,62 @@
+{
+  "SPBluetoothDataType" : [
+    {
+      "controller_properties" : {
+        "controller_address" : "AA:BB:CC:00:00:FF",
+        "controller_chipset" : "BCM_4378",
+        "controller_discoverable" : "attrib_off",
+        "controller_firmwareVersion" : "24.2.551.4116",
+        "controller_productID" : "0x4A0C",
+        "controller_state" : "attrib_on",
+        "controller_supportedServices" : "0x1390039 < HFP AVRCP A2DP HID LEA AACP GATT SerialPort SCO >",
+        "controller_transport" : "PCIe",
+        "controller_vendorID" : "0x004C (Apple)"
+      },
+      "device_connected" : [
+        {
+          "테스트의 Magic Keyboard" : {
+            "device_address" : "AA:BB:CC:00:00:02",
+            "device_firmwareVersion" : "2.0.6",
+            "device_minorType" : "Keyboard",
+            "device_productID" : "0x029A",
+            "device_services" : "0x800020 < HID ACL >",
+            "device_vendorID" : "0x004C"
+          }
+        },
+        {
+          "테스트의 Magic Mouse" : {
+            "device_address" : "AA:BB:CC:00:00:01",
+            "device_firmwareVersion" : "3.1.1",
+            "device_minorType" : "Mouse",
+            "device_productID" : "0x0269",
+            "device_services" : "0x800020 < HID ACL >",
+            "device_vendorID" : "0x004C"
+          }
+        }
+      ],
+      "device_not_connected" : [
+        {
+          "CREMA PEBBLE" : {
+            "device_address" : "AA:BB:CC:00:00:03",
+            "device_firmwareVersion" : "20.3.6",
+            "device_minorType" : "PDA",
+            "device_productID" : "0x1200",
+            "device_vendorID" : "0x00E0"
+          }
+        },
+        {
+          "iPhone" : {
+            "device_address" : "AA:BB:CC:00:00:04",
+            "device_rssi" : "-45"
+          }
+        },
+        {
+          "테스트의 iPhone" : {
+            "device_address" : "AA:BB:CC:00:00:05",
+            "device_rssi" : "-47"
+          }
+        }
+      ]
+    }
+  ]
+}

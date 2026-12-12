@@ -251,6 +251,7 @@ desktopApp/
   - Magic Mouse/Keyboard/Trackpad 같은 Apple HID 기기의 `BatteryPercent`, `Product`, `DeviceAddress`를 빠르게(<100ms) 얻는다.
   - `-a` 옵션으로 plist XML을 출력하면 파싱이 안정적이다.
 - 두 결과를 MAC 주소로 병합한다. 같은 값이면 하나만 남긴다.
+- **실기기 확인 (M1, macOS 27.2, Apple Silicon)**: Magic Keyboard/Mouse는 `system_profiler`에 잔량 필드가 **없고** `ioreg`에만 `BatteryPercent`가 있다. `ioreg`의 `Product`는 텍스트 출력에서 한글이 깨지므로 `-a`(plist XML)로 읽는다. 병합 결과 기기명과 잔량이 모두 채워졌다. 두 명령을 병렬로 실행했을 때 수집 시간은 약 0.12초였다.
 - **검증 항목**: (1) macOS 버전(13/14/15/26)별 JSON 키 이름. (2) 서드파티 BLE 기기(Logitech, Sony 등)가 `system_profiler`에 잔량을 노출하는지.
 
 ### 7.2 Windows

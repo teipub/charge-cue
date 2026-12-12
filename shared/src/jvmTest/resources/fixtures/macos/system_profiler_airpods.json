@@ -1,0 +1,37 @@
+{
+  "SPBluetoothDataType" : [
+    {
+      "controller_properties" : {
+        "controller_address" : "AA:BB:CC:00:00:FF",
+        "controller_state" : "attrib_on"
+      },
+      "device_connected" : [
+        {
+          "AirPods Pro" : {
+            "device_address" : "AA:BB:CC:00:01:01",
+            "device_batteryLevelCase" : "50%",
+            "device_batteryLevelLeft" : "80%",
+            "device_batteryLevelRight" : "75%",
+            "device_minorType" : "Headphones",
+            "device_productID" : "0x2014",
+            "device_vendorID" : "0x004C"
+          }
+        },
+        {
+          "WH-1000XM5" : {
+            "device_address" : "AA:BB:CC:00:01:02",
+            "device_batteryLevelMain" : "90%",
+            "device_minorType" : "Headphones"
+          }
+        }
+      ],
+      "device_not_connected" : [
+        {
+          "Old Speaker" : {
+            "device_address" : "AA:BB:CC:00:01:03"
+          }
+        }
+      ]
+    }
+  ]
+}

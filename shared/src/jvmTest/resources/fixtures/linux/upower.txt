@@ -1,0 +1,63 @@
+Device: /org/freedesktop/UPower/devices/line_power_AC
+  native-path:          AC
+  power supply:         yes
+  updated:              Sat 12 Dec 2026 10:00:00 AM KST (30 seconds ago)
+  has history:          no
+  has statistics:       no
+  line-power
+    warning-level:       none
+    online:              yes
+    icon-name:          'ac-adapter-symbolic'
+
+Device: /org/freedesktop/UPower/devices/battery_BAT0
+  native-path:          BAT0
+  vendor:               SMP
+  model:                5B10W13930
+  power supply:         yes
+  battery
+    present:             yes
+    rechargeable:        yes
+    state:               discharging
+    percentage:          77%
+    icon-name:          'battery-full-symbolic'
+
+Device: /org/freedesktop/UPower/devices/headset_dev_AA_BB_CC_00_03_02
+  native-path:          /org/bluez/hci0/dev_AA_BB_CC_00_03_02
+  model:                WH-1000XM5
+  serial:               AA:BB:CC:00:03:02
+  power supply:         no
+  updated:              Sat 12 Dec 2026 10:00:00 AM KST (12 seconds ago)
+  has history:          yes
+  has statistics:       no
+  headset
+    present:             yes
+    rechargeable:        yes
+    state:               discharging
+    warning-level:       none
+    percentage:          40%
+    icon-name:          'battery-good-symbolic'
+
+Device: /org/freedesktop/UPower/devices/mouse_dev_AA_BB_CC_00_03_01
+  native-path:          /org/bluez/hci0/dev_AA_BB_CC_00_03_01
+  model:                MX Master 3
+  serial:               AA:BB:CC:00:03:01
+  power supply:         no
+  mouse
+    present:             yes
+    rechargeable:        yes
+    state:               discharging
+    percentage:          65%
+    icon-name:          'battery-good-symbolic'
+
+Device: /org/freedesktop/UPower/devices/DisplayDevice
+  power supply:         yes
+  updated:              Sat 12 Dec 2026 10:00:00 AM KST (30 seconds ago)
+  battery
+    present:             yes
+    state:               discharging
+    percentage:          77%
+    icon-name:          'battery-full-symbolic'
+
+Daemon:
+  daemon-version:  1.90.2
+  on-battery:      yes

@@ -16,9 +16,26 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.kotlinx.coroutinesCore)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmMain.dependencies {
+            implementation(libs.kotlinx.serializationJson)
+        }
     }
+}
+
+// M1 수집 PoC: 현재 OS의 블루투스 배터리 수집 결과를 콘솔에 출력한다.
+// 사용법: ./gradlew :shared:probe [-PprobeArgs="--dump build/probe"]
+val jvmMainCompilation = kotlin.jvm().compilations.getByName("main")
+tasks.register<JavaExec>("probe") {
+    group = "verification"
+    description = "현재 OS의 블루투스 기기 배터리 수집 결과를 출력한다."
+    dependsOn(jvmMainCompilation.compileTaskProvider)
+    classpath = files(jvmMainCompilation.output.allOutputs, jvmMainCompilation.runtimeDependencyFiles)
+    mainClass.set("io.teipub.chargecue.probe.ProbeKt")
+    workingDir = rootDir
+    args(providers.gradleProperty("probeArgs").map { it.split(" ").filter(String::isNotBlank) }.getOrElse(emptyList()))
 }

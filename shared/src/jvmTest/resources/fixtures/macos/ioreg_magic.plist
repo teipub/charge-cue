@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+	<dict>
+		<key>Accessory Category</key>
+		<string>Mouse</string>
+		<key>BatteryPercent</key>
+		<integer>59</integer>
+		<key>BatteryStatusFlags</key>
+		<integer>0</integer>
+		<key>BluetoothDevice</key>
+		<true/>
+		<key>DeviceAddress</key>
+		<string>aa-bb-cc-00-00-01</string>
+		<key>HasBattery</key>
+		<true/>
+		<key>IOClass</key>
+		<string>AppleDeviceManagementHIDEventService</string>
+		<key>IORegistryEntryChildren</key>
+		<array>
+			<dict>
+				<key>HIDEventServiceProperties</key>
+				<dict>
+					<key>BatteryPercent</key>
+					<integer>1</integer>
+				</dict>
+				<key>IOClass</key>
+				<string>IOHIDEventServiceUserClient</string>
+			</dict>
+		</array>
+		<key>Manufacturer</key>
+		<string>Apple Inc.</string>
+		<key>Product</key>
+		<string>테스트의 Magic Mouse</string>
+		<key>ProductID</key>
+		<integer>617</integer>
+		<key>SerialNumber</key>
+		<string>AA:BB:CC:00:00:01</string>
+		<key>Transport</key>
+		<string>Bluetooth</string>
+		<key>VendorID</key>
+		<integer>76</integer>
+	</dict>
+	<dict>
+		<key>Accessory Category</key>
+		<string>Keyboard</string>
+		<key>BatteryPercent</key>
+		<integer>53</integer>
+		<key>BatteryStatusFlags</key>
+		<integer>0</integer>
+		<key>BluetoothDevice</key>
+		<true/>
+		<key>DeviceAddress</key>
+		<string>aa-bb-cc-00-00-02</string>
+		<key>HasBattery</key>
+		<true/>
+		<key>IOClass</key>
+		<string>AppleDeviceManagementHIDEventService</string>
+		<key>IORegistryEntryChildren</key>
+		<array>
+			<dict>
+				<key>HIDEventServiceProperties</key>
+				<dict>
+					<key>BatteryPercent</key>
+					<integer>1</integer>
+				</dict>
+				<key>IOClass</key>
+				<string>IOHIDEventServiceUserClient</string>
+			</dict>
+		</array>
+		<key>Manufacturer</key>
+		<string>Apple Inc.</string>
+		<key>Product</key>
+		<string>테스트의 Magic Keyboard</string>
+		<key>ProductID</key>
+		<integer>666</integer>
+		<key>SerialNumber</key>
+		<string>AA:BB:CC:00:00:02</string>
+		<key>Transport</key>
+		<string>Bluetooth</string>
+		<key>VendorID</key>
+		<integer>76</integer>
+	</dict>
+</array>
+</plist>
