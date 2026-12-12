@@ -62,8 +62,71 @@ class SystemNotifierTest {
     private val tray = mutableListOf<Pair<String, String>>()
     private val commands = mutableListOf<List<String>>()
 
-    private fun notifier(os: HostOs, success: Boolean) =
-        SystemNotifier({ t, b -> tray += t to b }, os) { commands += it; success }
+    private class FakeBackend(
+        override val isAvailable: Boolean = true,
+        val granted: Boolean = true,
+        val addError: String? = null,
+    ) : MacNotificationBackend {
+        var click: (() -> Unit)? = null
+        var authRequests = 0
+        val added = mutableListOf<Triple<String, String, String>>()
+        override fun registerDelegate(onClick: () -> Unit) { click = onClick }
+        override fun requestAuthorization(callback: (Boolean, String?) -> Unit) { authRequests++; callback(granted, null) }
+        override fun add(identifier: String, title: String, body: String, callback: (String?) -> Unit) {
+            added += Triple(identifier, title, body); callback(addError)
+        }
+    }
+
+    private fun notifier(os: HostOs, success: Boolean, backend: MacNotificationBackend = FakeBackend(isAvailable = false), onClick: () -> Unit = {}) =
+        SystemNotifier({ t, b -> tray += t to b }, os, { commands += it; success }, backend, onClick)
+
+    @Test
+    fun macUsesNativeWhenAvailableAndAuthorized() {
+        val backend = FakeBackend()
+        val n = notifier(HostOs.MAC, success = true, backend = backend)
+        n.start()
+        n.send("a", "b"); n.send("c", "d")
+        assertEquals(listOf("a" to "b", "c" to "d"), backend.added.map { it.second to it.third })
+        assertTrue(backend.added[0].first != backend.added[1].first)
+        assertEquals(1, backend.authRequests)
+        assertTrue(commands.isEmpty() && tray.isEmpty())
+    }
+
+    @Test
+    fun macFallsBackToOsascriptWhenDenied() {
+        val backend = FakeBackend(granted = false)
+        notifier(HostOs.MAC, success = true, backend = backend).send("a", "b")
+        assertTrue(backend.added.isEmpty())
+        assertEquals("osascript", commands.single().first())
+    }
+
+    @Test
+    fun macFallsBackToOsascriptWhenNativeAddFails() {
+        val backend = FakeBackend(addError = "boom")
+        notifier(HostOs.MAC, success = true, backend = backend).send("a", "b")
+        assertEquals(1, backend.added.size)
+        assertEquals("osascript", commands.single().first())
+    }
+
+    @Test
+    fun macUsesOsascriptWhenNativeUnavailable() {
+        val backend = FakeBackend(isAvailable = false)
+        val n = notifier(HostOs.MAC, success = true, backend = backend)
+        n.start()
+        n.send("a", "b")
+        assertEquals(0, backend.authRequests)
+        assertTrue(backend.added.isEmpty() && backend.click == null)
+        assertEquals("osascript", commands.single().first())
+    }
+
+    @Test
+    fun clickCallbackInvokesOnClick() {
+        val backend = FakeBackend()
+        var clicked = 0
+        notifier(HostOs.MAC, success = true, backend = backend, onClick = { clicked++ }).start()
+        backend.click!!.invoke()
+        assertEquals(1, clicked)
+    }
 
     @Test
     fun macUsesOsascriptWithArgv() {

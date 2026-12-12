@@ -20,6 +20,10 @@ kotlin {
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.kotlinx.serializationJson)
         }
+        jvmMain.dependencies {
+            // macOS 네이티브 알림(UNUserNotificationCenter, JNI). 앱 번들 밖에서는 isAvailable=false.
+            implementation(libs.nucleus.notificationMacos)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutinesTest)

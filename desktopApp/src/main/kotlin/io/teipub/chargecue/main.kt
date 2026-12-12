@@ -38,6 +38,9 @@ import java.awt.SystemTray
 import java.awt.desktop.AppReopenedListener
 import javax.swing.SwingUtilities
 
+/** 알림 클릭 시 설정 창을 여는 동작. composition 안에서 채워진다. */
+private val showHook = java.util.concurrent.atomic.AtomicReference<() -> Unit> {}
+
 fun main() {
     val os = ProviderFactory.currentOs()
     if (os == HostOs.MAC) {
@@ -64,9 +67,14 @@ fun main() {
         val scope = rememberCoroutineScope()
         val trayState = rememberTrayState()
         val notifier = remember {
-            SystemNotifier(trayNotify = { title, body ->
-                trayState.sendNotification(Notification(title, body, Notification.Type.Warning))
-            }, os = os)
+            SystemNotifier(
+                trayNotify = { title, body ->
+                    trayState.sendNotification(Notification(title, body, Notification.Type.Warning))
+                },
+                os = os,
+                // 알림 클릭(임의 스레드) -> AWT 스레드에서 설정 창 열기. requestShow는 아래에서 정의되므로 참조로 넘긴다.
+                onClick = { showHook.get().invoke() },
+            ).also { it.start() }
         }
         val monitor = remember {
             BatteryMonitor(
@@ -86,6 +94,15 @@ fun main() {
         fun requestShow() {
             settingsOpen = true
             showRequests++
+        }
+        showHook.set { SwingUtilities.invokeLater { requestShow() } }
+
+        // 검증용 디버그 훅: CHARGECUE_TEST_NOTIFICATION=1이면 시작 5초 후 테스트 알림을 1회 보낸다.
+        LaunchedEffect(Unit) {
+            if (System.getenv("CHARGECUE_TEST_NOTIFICATION") == "1") {
+                kotlinx.coroutines.delay(5000)
+                notifier.send("ChargeCue 테스트 알림", "디버그 훅에서 보낸 알림입니다.")
+            }
         }
 
         DisposableEffect(Unit) {
