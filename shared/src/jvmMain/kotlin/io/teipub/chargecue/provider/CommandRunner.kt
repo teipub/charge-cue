@@ -1,5 +1,6 @@
 package io.teipub.chargecue.provider
 
+import io.teipub.chargecue.i18n.I18n
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,7 +20,7 @@ object CommandRunner {
         val process = try {
             ProcessBuilder(command).redirectInput(ProcessBuilder.Redirect.from(nullDevice())).start()
         } catch (e: IOException) {
-            throw CommandException("실행 불가: ${command.first()} (${e.message})", e)
+            throw CommandException(I18n.strings.commandNotRunnable(command.first(), e.message ?: ""), e)
         }
         try {
             coroutineScope {
@@ -28,12 +29,12 @@ object CommandRunner {
                 val stderr = async { process.errorStream.readBytes().toString(Charsets.UTF_8) }
                 if (!process.waitFor(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)) {
                     process.destroyForcibly()
-                    throw CommandException("시간 초과(${timeout}): ${command.first()}")
+                    throw CommandException(I18n.strings.commandTimedOut(timeout.toString(), command.first()))
                 }
                 val out = stdout.await()
                 val err = stderr.await()
                 if (process.exitValue() != 0) {
-                    throw CommandException("종료 코드 ${process.exitValue()}: ${command.first()} ${err.trim().take(500)}")
+                    throw CommandException(I18n.strings.commandExitCode(process.exitValue(), command.first(), err.trim().take(500)))
                 }
                 out
             }

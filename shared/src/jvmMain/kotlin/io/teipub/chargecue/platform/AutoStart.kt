@@ -1,5 +1,6 @@
 package io.teipub.chargecue.platform
 
+import io.teipub.chargecue.i18n.I18n
 import io.teipub.chargecue.provider.HostOs
 import io.teipub.chargecue.provider.ProviderFactory
 import java.nio.file.Files
@@ -128,7 +129,7 @@ class WindowsRunKey(
             listOf("reg", "delete", KEY, "/v", VALUE, "/f")
         }
         val code = exec(command)
-        check(code == 0 || !enabled) { "자동 실행 등록 실패 (reg 종료 코드 $code)" }
+        check(code == 0 || !enabled) { I18n.strings.autoStartRegisterFailed(code) }
     }
 
     companion object {

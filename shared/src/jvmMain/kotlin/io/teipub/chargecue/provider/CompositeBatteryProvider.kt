@@ -1,5 +1,6 @@
 package io.teipub.chargecue.provider
 
+import io.teipub.chargecue.i18n.I18n
 import io.teipub.chargecue.model.BluetoothBatteryProvider
 import io.teipub.chargecue.model.BluetoothDeviceBattery
 import io.teipub.chargecue.model.DeviceMerger
@@ -25,7 +26,7 @@ class CompositeBatteryProvider(
         val successes = outcomes.mapNotNull { it.result.getOrNull() }
         if (successes.isEmpty()) {
             val message = outcomes.joinToString("; ") { "${it.source.name}: ${it.result.exceptionOrNull()?.message}" }
-            return Result.failure(CommandException("모든 소스 실패 — $message"))
+            return Result.failure(CommandException(I18n.strings.allSourcesFailed(message)))
         }
         return Result.success(DeviceMerger.merge(successes))
     }

@@ -1,5 +1,6 @@
 package io.teipub.chargecue.provider
 
+import io.teipub.chargecue.i18n.I18n
 import io.teipub.chargecue.parser.BluezParser
 import io.teipub.chargecue.parser.IoregParser
 import io.teipub.chargecue.parser.PnpJsonParser
@@ -55,7 +56,7 @@ object ProviderFactory {
     /** PowerShell -EncodedCommand는 UTF-16LE Base64를 받는다. 인용부호 이스케이프 문제를 피하려고 쓴다. */
     private fun encodedWindowsScript(): String {
         val script = checkNotNull(ProviderFactory::class.java.getResource("/scripts/windows-battery.ps1")) {
-            "windows-battery.ps1 리소스가 없습니다"
+            I18n.strings.windowsScriptMissing
         }.readText()
         return Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
     }

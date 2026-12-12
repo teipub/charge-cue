@@ -64,6 +64,12 @@ interface Strings {
     val includeCaseAlert: String
     fun autoStartChangeFailed(error: String): String
     val autoStartInstalledOnly: String
+    fun autoStartRegisterFailed(code: Int): String
+    fun commandNotRunnable(command: String, detail: String): String
+    fun commandTimedOut(timeout: String, command: String): String
+    fun commandExitCode(code: Int, command: String, stderr: String): String
+    fun allSourcesFailed(detail: String): String
+    val windowsScriptMissing: String
 }
 
 /** 기본 언어는 한국어. 시작 시 [forLanguage]로 결정해 설정한다. */
@@ -134,6 +140,12 @@ object KoStrings : Strings {
     override val includeCaseAlert = "케이스 잔량도 알림"
     override fun autoStartChangeFailed(error: String) = "변경 실패: $error"
     override val autoStartInstalledOnly = "설치된 앱에서만 설정할 수 있습니다 (개발 실행 중)."
+    override fun autoStartRegisterFailed(code: Int) = "자동 실행 등록 실패 (reg 종료 코드 $code)"
+    override fun commandNotRunnable(command: String, detail: String) = "실행 불가: $command ($detail)"
+    override fun commandTimedOut(timeout: String, command: String) = "시간 초과($timeout): $command"
+    override fun commandExitCode(code: Int, command: String, stderr: String) = "종료 코드 $code: $command $stderr"
+    override fun allSourcesFailed(detail: String) = "모든 소스 실패 — $detail"
+    override val windowsScriptMissing = "windows-battery.ps1 리소스가 없습니다"
 }
 
 object EnStrings : Strings {
@@ -195,4 +207,10 @@ object EnStrings : Strings {
     override val includeCaseAlert = "Also alert for case battery"
     override fun autoStartChangeFailed(error: String) = "Couldn't change: $error"
     override val autoStartInstalledOnly = "Only available in the installed app (running in dev mode)."
+    override fun autoStartRegisterFailed(code: Int) = "Couldn't register launch at login (reg exit code $code)"
+    override fun commandNotRunnable(command: String, detail: String) = "Can't run: $command ($detail)"
+    override fun commandTimedOut(timeout: String, command: String) = "Timed out ($timeout): $command"
+    override fun commandExitCode(code: Int, command: String, stderr: String) = "Exit code $code: $command $stderr"
+    override fun allSourcesFailed(detail: String) = "All sources failed — $detail"
+    override val windowsScriptMissing = "windows-battery.ps1 resource is missing"
 }
