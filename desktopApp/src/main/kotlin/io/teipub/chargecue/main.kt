@@ -1,5 +1,6 @@
 package io.teipub.chargecue
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.ui.window.rememberWindowState
 import io.teipub.chargecue.monitor.BatteryMonitor
 import io.teipub.chargecue.platform.AutoStart
 import io.teipub.chargecue.platform.FileStateStore
+import io.teipub.chargecue.platform.SingleInstance
 import io.teipub.chargecue.platform.SystemNotifier
 import io.teipub.chargecue.provider.HostOs
 import io.teipub.chargecue.provider.ProviderFactory
@@ -31,7 +33,10 @@ import io.teipub.chargecue.ui.TrayModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.awt.Desktop
 import java.awt.SystemTray
+import java.awt.desktop.AppReopenedListener
+import javax.swing.SwingUtilities
 
 fun main() {
     val os = ProviderFactory.currentOs()
@@ -42,6 +47,14 @@ fun main() {
         System.setProperty("apple.awt.enableTemplateImages", "true")
         // 창 모양(제목 표시줄 포함)을 시스템 라이트/다크 모드에 맞춘다. 기본값은 항상 라이트라 다크 모드에서 제목 글자가 어둡게 나온다.
         System.setProperty("apple.awt.application.appearance", "system")
+    }
+    // 중복 실행 방지: 이미 실행 중이면 그 인스턴스에 설정 창을 열도록 알리고 종료한다.
+    val instanceDir = FileStateStore.defaultDirectory()
+    val instance = SingleInstance.acquire(instanceDir)
+    if (instance == null) {
+        val signaled = SingleInstance.signalRunning(instanceDir)
+        println("ChargeCue가 이미 실행 중입니다. 기존 인스턴스에 설정 창 열기를 요청했습니다(성공=$signaled). 종료합니다.")
+        return
     }
     val store = FileStateStore()
     val autoStart = AutoStart.create(os)
@@ -68,6 +81,25 @@ fun main() {
         // 트레이를 쓸 수 없는 환경(예: AppIndicator 확장이 없는 GNOME)에서는 설정 창을 띄워 둔다.
         var settingsOpen by remember { mutableStateOf(!trayAvailable || System.getenv("CHARGECUE_OPEN_SETTINGS") == "1") }
         var autoStartUi by remember { mutableStateOf(autoStartState(autoStart)) }
+        // 설정 창 열기 요청 횟수. 창이 이미 열려 있어도 재요청 시 앞으로 가져오는 키로 쓴다.
+        var showRequests by remember { mutableStateOf(0) }
+        fun requestShow() {
+            settingsOpen = true
+            showRequests++
+        }
+
+        DisposableEffect(Unit) {
+            // 콜백은 임의 스레드에서 오므로 AWT 스레드에서 상태를 바꾼다.
+            instance.onShowRequest { SwingUtilities.invokeLater { requestShow() } }
+            // macOS: 실행 중인 앱을 Finder/Spotlight로 다시 열면 새 프로세스 대신 reopen 이벤트가 온다.
+            val desktop = if (Desktop.isDesktopSupported()) Desktop.getDesktop() else null
+            val reopenListener = AppReopenedListener { SwingUtilities.invokeLater { requestShow() } }
+            val reopenSupported = desktop?.isSupported(Desktop.Action.APP_EVENT_REOPENED) == true
+            if (reopenSupported) desktop.addAppEventListener(reopenListener)
+            onDispose {
+                if (reopenSupported) desktop.removeAppEventListener(reopenListener)
+            }
+        }
 
         LaunchedEffect(Unit) {
             withContext(Dispatchers.Default) { monitor.run() }
@@ -98,7 +130,7 @@ fun main() {
                     Item("지금 새로고침", onClick = ::refresh)
                     Item("설정…", onClick = { settingsOpen = true })
                     Separator()
-                    Item("종료", onClick = ::exitApplication)
+                    Item("종료", onClick = { instance.close(); exitApplication() })
                 },
             )
         }
@@ -111,7 +143,7 @@ fun main() {
 
         if (settingsOpen) {
             Window(
-                onCloseRequest = { if (trayAvailable) settingsOpen = false else exitApplication() },
+                onCloseRequest = { if (trayAvailable) settingsOpen = false else { instance.close(); exitApplication() } },
                 title = "ChargeCue 설정",
                 icon = appIcon,
                 state = rememberWindowState(width = 520.dp, height = 760.dp),
@@ -122,7 +154,10 @@ fun main() {
                         window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
                         window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
                     }
-                    window.toFront()
+                    bringToFront(window)
+                }
+                LaunchedEffect(showRequests) {
+                    if (showRequests > 0) bringToFront(window)
                 }
                 ChargeCueTheme {
                     SettingsScreen(
@@ -147,6 +182,18 @@ fun main() {
             }
         }
     }
+}
+
+/**
+ * 창을 앞으로 가져온다. 메뉴바 전용 앱(LSUIElement)은 앱 자체가 활성화되지 않으면
+ * `toFront()`만으로는 창이 비활성(회색 신호등) 상태로 남으므로 앱 활성화도 요청한다.
+ */
+private fun bringToFront(window: java.awt.Window) {
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_REQUEST_FOREGROUND)) {
+        Desktop.getDesktop().requestForeground(true)
+    }
+    window.toFront()
+    window.requestFocus()
 }
 
 private fun autoStartState(autoStart: AutoStart) = AutoStartUi(
