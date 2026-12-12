@@ -15,6 +15,13 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
 }
 
+// compose-macos-ui가 전이 의존하는 decorated-window-tao는 Dispatchers.Main을 tao 이벤트 루프로 가로채
+// (MainDispatcherFactory 서비스 등록) Compose/AWT 창에서 "must be called on the main thread" 예외를 낸다.
+// 우리는 MacosDecoratedWindow를 쓰지 않고 기존 Compose Window를 쓰므로 제외한다.
+configurations.configureEach {
+    exclude(group = "dev.nucleusframework", module = "nucleus.decorated-window-tao")
+}
+
 // 버전: CI는 -PappVersion=<base>.<run_number>로 주입, 로컬 기본값은 appVersionBase + ".0"
 val appVersion: String = providers.gradleProperty("appVersion")
     .orElse(providers.gradleProperty("appVersionBase").map { "$it.0" })

@@ -62,7 +62,7 @@ fun main() {
         val snapshot by monitor.snapshot.collectAsState()
         val settings by monitor.settings.collectAsState()
         // 트레이를 쓸 수 없는 환경(예: AppIndicator 확장이 없는 GNOME)에서는 설정 창을 띄워 둔다.
-        var settingsOpen by remember { mutableStateOf(!trayAvailable) }
+        var settingsOpen by remember { mutableStateOf(!trayAvailable || System.getenv("CHARGECUE_OPEN_SETTINGS") == "1") }
         var autoStartUi by remember { mutableStateOf(autoStartState(autoStart)) }
 
         LaunchedEffect(Unit) {
