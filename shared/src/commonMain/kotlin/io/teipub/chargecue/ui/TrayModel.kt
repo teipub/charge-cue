@@ -1,6 +1,7 @@
 package io.teipub.chargecue.ui
 
 import io.teipub.chargecue.alert.AlertEngine
+import io.teipub.chargecue.i18n.I18n
 import io.teipub.chargecue.model.BluetoothDeviceBattery
 import io.teipub.chargecue.monitor.DeviceStatus
 import io.teipub.chargecue.monitor.MonitorSnapshot
@@ -31,7 +32,7 @@ object TrayModel {
         val tooltip = buildString {
             append("ChargeCue")
             lowest?.let { append(" — ${it.first} ${it.second}%") }
-            snapshot.lastError?.let { append(" (수집 실패)") }
+            snapshot.lastError?.let { append(I18n.strings.trayCollectFailedSuffix) }
         }
         return TraySummary(lowest?.second, lowest?.first, warning, tooltip)
     }

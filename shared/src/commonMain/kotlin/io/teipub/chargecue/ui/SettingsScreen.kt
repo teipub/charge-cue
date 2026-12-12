@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.teipub.chargecue.i18n.I18n
 import dev.nucleusframework.macoscompose.components.CheckBox
 import dev.nucleusframework.macoscompose.components.GroupedList
 import dev.nucleusframework.macoscompose.components.GroupedListItem
@@ -76,25 +77,25 @@ fun SettingsScreen(
         if (notificationsDenied) {
             GroupedList {
                 GroupedListItem(showDivider = true) {
-                    Text("알림 권한이 꺼져 있어 ChargeCue 이름으로 알림을 보낼 수 없습니다.", color = MacosTheme.colorScheme.destructive)
+                    Text(I18n.strings.notificationsDisabledWarning, color = MacosTheme.colorScheme.destructive)
                 }
                 GroupedListItem(showDivider = false) {
-                    PushButton("시스템 설정 열기", onClick = onOpenNotificationSettings, style = PushButtonStyle.Default)
+                    PushButton(I18n.strings.openSystemSettings, onClick = onOpenNotificationSettings, style = PushButtonStyle.Default)
                 }
             }
             Spacer(Modifier.height(4.dp))
         }
         // 기기
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle("기기", Modifier.weight(1f))
-            PushButton("지금 새로고침", onClick = onRefresh, style = PushButtonStyle.Default)
+            SectionTitle(I18n.strings.sectionDevices, Modifier.weight(1f))
+            PushButton(I18n.strings.refreshNow, onClick = onRefresh, style = PushButtonStyle.Default)
         }
         snapshot.lastError?.let {
-            Text("수집 실패: $it", color = MacosTheme.colorScheme.destructive, style = MacosTheme.typography.footnote)
+            Text(I18n.strings.collectFailed(it), color = MacosTheme.colorScheme.destructive, style = MacosTheme.typography.footnote)
         }
         if (snapshot.devices.isEmpty()) {
             Text(
-                if (snapshot.lastPollAt == null) "기기를 확인하는 중…" else "배터리를 확인할 수 있는 블루투스 기기가 없습니다.",
+                if (snapshot.lastPollAt == null) I18n.strings.checkingDevices else I18n.strings.noDevices,
                 color = MacosTheme.colorScheme.textSecondary,
             )
         }
@@ -109,49 +110,49 @@ fun SettingsScreen(
 
         // 전역 기본값
         Spacer(Modifier.height(8.dp))
-        SectionTitle("알림 기본값")
+        SectionTitle(I18n.strings.sectionDefaults)
         Text(
-            "기기별로 따로 정하지 않은 기기에 적용됩니다.",
+            I18n.strings.defaultsHint,
             color = MacosTheme.colorScheme.textSecondary,
             style = MacosTheme.typography.footnote,
         )
         val d = settings.defaults
         fun setDefaults(nd: AlertDefaults) = onSettingsChange(settings.copy(defaults = nd))
         GroupedList {
-            ThresholdRows("배터리 낮음 알림", "이하", d.lowEnabled, d.lowThreshold, AppSettings.LOW_RANGE,
+            ThresholdRows(I18n.strings.lowBatteryAlert, I18n.strings.orBelow, d.lowEnabled, d.lowThreshold, AppSettings.LOW_RANGE,
                 onEnabled = { setDefaults(d.copy(lowEnabled = it)) }, onValue = { setDefaults(d.copy(lowThreshold = it)) })
-            ThresholdRows("충전 완료 알림", "이상", d.highEnabled, d.highThreshold, AppSettings.HIGH_RANGE,
+            ThresholdRows(I18n.strings.chargeCompleteAlert, I18n.strings.orAbove, d.highEnabled, d.highThreshold, AppSettings.HIGH_RANGE,
                 onEnabled = { setDefaults(d.copy(highEnabled = it)) }, onValue = { setDefaults(d.copy(highThreshold = it)) })
-            GroupedListItem(showDivider = true) { Text("재알림 여유폭 (히스테리시스)") }
+            GroupedListItem(showDivider = true) { Text(I18n.strings.hysteresis) }
             GroupedListItem { IntSlider(d.hysteresis, AppSettings.HYSTERESIS_RANGE, "%p", enabled = true) { setDefaults(d.copy(hysteresis = it)) } }
             GroupedListItem(
                 trailing = { NumberStepper(d.cooldownMinutes, AppSettings.COOLDOWN_RANGE, step = 5) { setDefaults(d.copy(cooldownMinutes = it)) } },
-            ) { Text("같은 알림 사이 최소 간격 (분)") }
+            ) { Text(I18n.strings.cooldownMinutes) }
             GroupedListItem(
                 trailing = { NumberStepper(d.repeatMinutes, AppSettings.REPEAT_RANGE, step = 5) { setDefaults(d.copy(repeatMinutes = it)) } },
-            ) { Text("낮음 상태 반복 알림 (분, 0=끔)") }
+            ) { Text(I18n.strings.repeatMinutes) }
             GroupedListItem(
                 showDivider = false,
                 trailing = { NumberStepper(settings.pollIntervalSeconds, AppSettings.POLL_RANGE, step = 30) { onSettingsChange(settings.copy(pollIntervalSeconds = it)) } },
-            ) { Text("확인 주기 (초)") }
+            ) { Text(I18n.strings.pollIntervalSeconds) }
         }
 
         // 일반
         Spacer(Modifier.height(8.dp))
-        SectionTitle("일반")
+        SectionTitle(I18n.strings.sectionGeneral)
         GroupedList {
             GroupedListItem(
                 trailing = { Switch(autoStart.enabled, onCheckedChange = onAutoStartChange, enabled = autoStart.supported) },
             ) {
                 Column {
-                    Text("로그인 시 자동 실행")
+                    Text(I18n.strings.launchAtLogin)
                     autoStart.message?.let {
                         Text(it, color = MacosTheme.colorScheme.textSecondary, style = MacosTheme.typography.footnote)
                     }
                 }
             }
             GroupedListItem(showDivider = false) {
-                PushButton("테스트 알림 보내기", onClick = onTestNotification, style = PushButtonStyle.Default)
+                PushButton(I18n.strings.sendTestNotification, onClick = onTestNotification, style = PushButtonStyle.Default)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -191,10 +192,10 @@ private fun DeviceGroup(device: DeviceStatus, settings: AppSettings, now: Long, 
             onClick = { expanded = !expanded },
             showDivider = expanded,
             trailing = { Text(if (expanded) "⌄" else "›", color = MacosTheme.colorScheme.textSecondary) },
-        ) { Text("세부 설정") }
+        ) { Text(I18n.strings.deviceDetails) }
         if (expanded) {
             GroupedListItem {
-                CheckBox(usesDefaults, label = "알림 기본값 따르기", onCheckedChange = { useDefaults ->
+                CheckBox(usesDefaults, label = I18n.strings.followDefaults, onCheckedChange = { useDefaults ->
                     onChange(
                         if (useDefaults) ds.copy(lowEnabled = null, lowThreshold = null, highEnabled = null, highThreshold = null)
                         else ds.copy(
@@ -205,9 +206,9 @@ private fun DeviceGroup(device: DeviceStatus, settings: AppSettings, now: Long, 
                 })
             }
             if (!usesDefaults) {
-                ThresholdRows("배터리 낮음 알림", "이하", effective.lowEnabled, effective.lowThreshold, AppSettings.LOW_RANGE,
+                ThresholdRows(I18n.strings.lowBatteryAlert, I18n.strings.orBelow, effective.lowEnabled, effective.lowThreshold, AppSettings.LOW_RANGE,
                     onEnabled = { onChange(ds.copy(lowEnabled = it)) }, onValue = { onChange(ds.copy(lowThreshold = it)) })
-                ThresholdRows("충전 완료 알림", "이상", effective.highEnabled, effective.highThreshold, AppSettings.HIGH_RANGE,
+                ThresholdRows(I18n.strings.chargeCompleteAlert, I18n.strings.orAbove, effective.highEnabled, effective.highThreshold, AppSettings.HIGH_RANGE,
                     onEnabled = { onChange(ds.copy(highEnabled = it)) }, onValue = { onChange(ds.copy(highThreshold = it)) })
             }
             val showBuds = hasBuds || ds.budsMode != BudsMode.MIN
@@ -217,16 +218,16 @@ private fun DeviceGroup(device: DeviceStatus, settings: AppSettings, now: Long, 
                     showDivider = showCase,
                     trailing = {
                         SegmentedControl(
-                            options = listOf("L/R 중 낮은 쪽", "L, R 각각"),
+                            options = listOf(I18n.strings.budsModeMin, I18n.strings.budsModeEach),
                             selectedIndex = if (ds.budsMode == BudsMode.EACH) 1 else 0,
                             onSelectedIndexChange = { onChange(ds.copy(budsMode = if (it == 1) BudsMode.EACH else BudsMode.MIN)) },
                         )
                     },
-                ) { Text("이어버드 적용 방식") }
+                ) { Text(I18n.strings.budsModeLabel) }
             }
             if (showCase) {
                 GroupedListItem(showDivider = false) {
-                    CheckBox(ds.includeCase, label = "케이스 잔량도 알림", onCheckedChange = { onChange(ds.copy(includeCase = it)) })
+                    CheckBox(ds.includeCase, label = I18n.strings.includeCaseAlert, onCheckedChange = { onChange(ds.copy(includeCase = it)) })
                 }
             }
         }
@@ -265,7 +266,7 @@ private fun IntSlider(value: Int, range: IntRange, unit: String, enabled: Boolea
         Spacer(Modifier.width(12.dp))
         Text(
             "${current.toInt()}$unit",
-            modifier = Modifier.width(80.dp),
+            modifier = Modifier.width(140.dp),
             color = if (enabled) MacosTheme.colorScheme.textPrimary else MacosTheme.colorScheme.textTertiary,
         )
     }

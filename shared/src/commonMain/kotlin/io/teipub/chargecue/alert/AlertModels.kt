@@ -1,5 +1,6 @@
 package io.teipub.chargecue.alert
 
+import io.teipub.chargecue.i18n.I18n
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -50,19 +51,20 @@ data class AlertNotification(
 
     val title: String
         get() {
+            val s = I18n.strings
             val label = when (target) {
                 AlertTarget.MAIN, AlertTarget.BUDS -> ""
-                AlertTarget.LEFT -> " (왼쪽)"
-                AlertTarget.RIGHT -> " (오른쪽)"
-                AlertTarget.CASE -> " (케이스)"
+                AlertTarget.LEFT -> s.targetLeft
+                AlertTarget.RIGHT -> s.targetRight
+                AlertTarget.CASE -> s.targetCase
             }
-            val comparison = if (direction == AlertDirection.LOW) "이하" else "이상"
-            return "$deviceName$label $threshold% $comparison"
+            return if (direction == AlertDirection.LOW) s.lowTitle(deviceName, label, threshold)
+            else s.highTitle(deviceName, label, threshold)
         }
 
     /** 예: "현재 18%". */
     val body: String
-        get() = "현재 $level%"
+        get() = I18n.strings.currentLevel(level)
 }
 
 /** 알림 한 건을 식별하는 키(기기·대상·방향). 알림 센터의 알림을 대체·제거할 때 쓴다. */

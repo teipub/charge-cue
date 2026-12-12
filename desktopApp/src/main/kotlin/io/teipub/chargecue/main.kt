@@ -17,6 +17,8 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
+import io.teipub.chargecue.i18n.I18n
+import io.teipub.chargecue.i18n.LanguageResolver
 import io.teipub.chargecue.monitor.BatteryMonitor
 import io.teipub.chargecue.monitor.WakeDetector
 import io.teipub.chargecue.platform.AutoStart
@@ -55,6 +57,7 @@ private fun scheduleWakePoll() = scheduleWake()
 private val showHook = java.util.concurrent.atomic.AtomicReference<() -> Unit> {}
 
 fun main() {
+    LanguageResolver.apply()
     val os = ProviderFactory.currentOs()
     if (os == HostOs.MAC) {
         // 패키징 전(Gradle 실행)에도 Dock 아이콘을 숨긴다. 패키징본은 Info.plist의 LSUIElement로 처리.
@@ -123,7 +126,7 @@ fun main() {
         LaunchedEffect(Unit) {
             if (System.getenv("CHARGECUE_TEST_NOTIFICATION") == "1") {
                 kotlinx.coroutines.delay(5000)
-                notifier.send("ChargeCue 테스트 알림", "디버그 훅에서 보낸 알림입니다.")
+                notifier.send(I18n.strings.testNotificationTitle, I18n.strings.debugNotificationBody)
             }
         }
 
@@ -174,16 +177,16 @@ fun main() {
                 menu = {
                     val connected = TrayModel.connected(snapshot.devices)
                     if (connected.isEmpty()) {
-                        Item(if (snapshot.lastPollAt == null) "기기 확인 중…" else "연결된 기기 없음", enabled = false, onClick = {})
+                        Item(if (snapshot.lastPollAt == null) I18n.strings.trayCheckingDevices else I18n.strings.trayNoConnectedDevices, enabled = false, onClick = {})
                     }
                     connected.forEach { device ->
                         Item(DeviceLabels.trayItem(device), onClick = { settingsOpen = true })
                     }
                     Separator()
-                    Item("지금 새로고침", onClick = ::refresh)
-                    Item("설정…", onClick = { settingsOpen = true })
+                    Item(I18n.strings.trayRefreshNow, onClick = ::refresh)
+                    Item(I18n.strings.traySettings, onClick = { settingsOpen = true })
                     Separator()
-                    Item("종료", onClick = { instance.close(); exitApplication() })
+                    Item(I18n.strings.trayQuit, onClick = { instance.close(); exitApplication() })
                 },
             )
         }
@@ -197,7 +200,7 @@ fun main() {
         if (settingsOpen) {
             Window(
                 onCloseRequest = { if (trayAvailable) settingsOpen = false else { instance.close(); exitApplication() } },
-                title = "ChargeCue 설정",
+                title = I18n.strings.windowTitle,
                 icon = appIcon,
                 state = rememberWindowState(width = 520.dp, height = 760.dp),
             ) {
@@ -234,11 +237,11 @@ fun main() {
                                 autoStart.setEnabled(enabled)
                                 autoStartState(autoStart)
                             } catch (e: Exception) {
-                                autoStartState(autoStart).copy(message = "변경 실패: ${e.message}")
+                                autoStartState(autoStart).copy(message = I18n.strings.autoStartChangeFailed(e.message ?: ""))
                             }
                         },
                         onRefresh = ::refresh,
-                        onTestNotification = { notifier.send("ChargeCue 테스트 알림", "알림이 이렇게 표시됩니다.") },
+                        onTestNotification = { notifier.send(I18n.strings.testNotificationTitle, I18n.strings.testNotificationBody) },
                         topInset = if (os == HostOs.MAC) 28.dp else 0.dp,
                         notificationsDenied = notificationPermission == NotificationPermission.DENIED,
                         onOpenNotificationSettings = { scope.launch(Dispatchers.IO) { NotificationSettingsLauncher.open() } },
@@ -264,5 +267,5 @@ private fun bringToFront(window: java.awt.Window) {
 private fun autoStartState(autoStart: AutoStart) = AutoStartUi(
     supported = autoStart.isSupported,
     enabled = autoStart.isSupported && autoStart.isEnabled(),
-    message = if (autoStart.isSupported) null else "설치된 앱에서만 설정할 수 있습니다 (개발 실행 중).",
+    message = if (autoStart.isSupported) null else I18n.strings.autoStartInstalledOnly,
 )
