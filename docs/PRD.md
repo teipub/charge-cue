@@ -6,7 +6,7 @@
 | --- | --- |
 | 제품명 | ChargeCue |
 | 패키지 | `io.teipub.chargecue` |
-| 플랫폼 | macOS, Windows, Linux |
+| 플랫폼 | macOS 13+ (Apple Silicon 전용), Windows 10 21H2+ / 11, Ubuntu 22.04+ 및 동급 배포판 |
 | 기술 스택 | Kotlin Multiplatform(`jvm()` 타깃) + Compose Multiplatform Desktop |
 | 배포 | `main` 푸시 시 GitHub Actions에서 OS별로 빌드하고 GitHub Release에 업로드 |
 | 참고 문서 | [`docs/research.md`](./research.md) |
@@ -30,6 +30,7 @@
 - 블루투스 기기 페어링·연결·해제 같은 제어 기능
 - 노트북 내장 배터리 모니터링 (추후 고려)
 - 모바일(Android/iOS) 앱
+- Intel Mac 지원 (Apple Silicon용 빌드만 배포)
 - 코드 서명과 공증 (macOS notarization, Windows Authenticode): MVP 배포물은 서명하지 않는다 (§9.5 참고)
 - Logitech Unifying/Bolt처럼 블루투스가 아닌 전용 리시버 기기 (upower로 자연스럽게 잡히면 보여 주되 보장하지 않음)
 - 배터리 이력 그래프, 통계
@@ -68,7 +69,7 @@
 | ID | 요구사항 | 우선순위 |
 | --- | --- | --- |
 | F-COL-1 | 설정한 주기(기본 60초, 최소 30초)마다 OS별 Provider로 기기 목록과 잔량을 가져온다 | P0 |
-| F-COL-2 | 연결된 기기만 목록에 보여 준다. 마지막으로 본 잔량은 설정 화면에 "연결 끊김 · 마지막 45% (10분 전)"처럼 표시한다 | P0 |
+| F-COL-2 | 트레이 메뉴에는 **현재 연결된 기기만** 보여 준다. 연결이 끊긴 기기와 마지막으로 본 잔량은 **설정 화면에만** "연결 끊김 · 마지막 45% (10분 전)"처럼 표시한다 | P0 |
 | F-COL-3 | 기기 하나가 여러 배터리 구성요소(L/R/케이스)를 가질 수 있다 | P0 |
 | F-COL-4 | 외부 명령은 타임아웃(기본 10초)을 두고, 실패하면 이전 값을 유지하고 오류를 로그에 남긴다. 앱은 죽지 않는다 | P0 |
 | F-COL-5 | 수동 새로고침 시 즉시 수집한다 | P0 |
@@ -80,7 +81,7 @@
 | --- | --- | --- |
 | F-NOTI-1 | 잔량이 **Low 임계치 이하**로 떨어지면 알림을 보낸다 | P0 |
 | F-NOTI-2 | 잔량이 **High 임계치 이상**으로 올라가면 알림을 보낸다 (충전 완료·충전 중단 안내) | P0 |
-| F-NOTI-3 | Low와 High는 각각 켜고 끌 수 있다. 기본값: Low 20% 켬, High 80% 끔 | P0 |
+| F-NOTI-3 | Low와 High는 각각 켜고 끌 수 있다. 기본값: Low 20% 이하 켬, High 80% 이상 켬 | P0 |
 | F-NOTI-4 | 히스테리시스(기본 5%p)로 경계값 진동 알림을 막는다 (§5) | P0 |
 | F-NOTI-5 | 같은 기기·같은 종류의 알림에는 쿨다운(기본 60분)을 둔다. 재연결해도 쿨다운은 유지된다 | P0 |
 | F-NOTI-6 | 알림 문구: 제목 `기기명 배터리 낮음/충분`, 본문 `현재 9% (기준 10%)` | P0 |
@@ -170,7 +171,7 @@ interface BluetoothBatteryProvider {
 | 항목 | 기본값 | 범위 |
 | --- | --- | --- |
 | Low 임계치 | 20% (켬) | 1–99 |
-| High 임계치 | 80% (끔) | 1–100, Low보다 커야 함 |
+| High 임계치 | 80% (켬) | 1–100, Low보다 커야 함 |
 | 히스테리시스 | 5%p | 1–20 |
 | 쿨다운 | 60분 | 0–1440 |
 | 폴링 주기 | 60초 | 30–3600 |
@@ -250,7 +251,7 @@ desktopApp/
   - Magic Mouse/Keyboard/Trackpad 같은 Apple HID 기기의 `BatteryPercent`, `Product`, `DeviceAddress`를 빠르게(<100ms) 얻는다.
   - `-a` 옵션으로 plist XML을 출력하면 파싱이 안정적이다.
 - 두 결과를 MAC 주소로 병합한다. 같은 값이면 하나만 남긴다.
-- **검증 항목**: (1) macOS 버전(13/14/15/26)별 JSON 키 이름. (2) 서드파티 BLE 기기(Logitech, Sony 등)가 `system_profiler`에 잔량을 노출하는지. (3) Apple Silicon과 Intel 사이 차이.
+- **검증 항목**: (1) macOS 버전(13/14/15/26)별 JSON 키 이름. (2) 서드파티 BLE 기기(Logitech, Sony 등)가 `system_profiler`에 잔량을 노출하는지.
 
 ### 7.2 Windows
 - 한 번의 `powershell -NoProfile -NonInteractive -Command <script>` 실행에서 다음을 처리한다.
@@ -308,7 +309,6 @@ desktopApp/
 | Runner | Gradle 태스크 | 산출물 | 비고 |
 | --- | --- | --- | --- |
 | `macos-latest` | `:desktopApp:packageDmg` | `ChargeCue-<ver>-arm64.dmg` | Apple Silicon |
-| `macos-15-intel` (가용 여부 확인) | `:desktopApp:packageDmg` | `ChargeCue-<ver>-x64.dmg` | Intel Mac. 러너가 없으면 P1로 미룸 |
 | `windows-latest` | `:desktopApp:packageMsi` | `ChargeCue-<ver>-x64.msi` | |
 | `ubuntu-latest` | `:desktopApp:packageDeb` | `charge-cue_<ver>_amd64.deb` | P1: `packageRpm`, AppImage |
 
@@ -326,6 +326,7 @@ desktopApp/
 - 릴리스 노트는 직전 태그 이후 커밋 목록을 자동으로 생성한다 (`generate_release_notes: true`).
 - 권한: `permissions: contents: write`.
 - 하나라도 실패하면 Release를 만들지 않는다 (부분 릴리스 금지).
+- `main` 푸시마다 **정식 Release**(prerelease 아님, `make_latest: true`)로 게시한다. 별도의 태그 푸시 기반 릴리스 흐름은 두지 않는다.
 
 ### 9.5 서명 (MVP 비목표, 위험으로 관리)
 - macOS: 서명하지 않은 DMG는 Gatekeeper에 막힌다. README에 "우클릭 → 열기" 또는 `xattr -dr com.apple.quarantine /Applications/ChargeCue.app` 안내를 넣는다. P2에서 Developer ID 서명과 notarization을 도입한다 (Secrets: 인증서, Apple ID, 팀 ID).
@@ -369,7 +370,6 @@ desktopApp/
 | macOS AWT 알림 미표시 | 알림 누락 | `osascript` 폴백과 테스트 알림 버튼 |
 | 미서명 배포물 | 설치 장벽 | README 안내, P2에서 서명 도입 |
 | `system_profiler` 실행 비용 | 배터리·CPU 소모 | 폴링 하한 30초, 기본 60초 |
-| `macos-latest`가 arm64 전용 | Intel Mac 미지원 | Intel 러너를 매트릭스에 추가하거나 비지원으로 명시 |
 
 ---
 
@@ -382,14 +382,14 @@ desktopApp/
 | M3. 트레이와 설정 UI | Tray 메뉴, 설정 창, 설정 저장, 자동 실행, OS 알림 |
 | M4. CI/CD | GitHub Actions 매트릭스 빌드, 버전 정책, Release 업로드 |
 | M5. MVP 릴리스 | P0 전부 완료 후 `v1.0.x` 배포 |
-| 이후 | P1 (경고 아이콘, 재알림, 테스트 알림, 다국어, Intel/RPM), P2 (서명, JNA/WinRT, 방해 금지, 내장 배터리) |
+| 이후 | P1 (경고 아이콘, 재알림, 테스트 알림, 다국어, RPM), P2 (서명, JNA/WinRT, 방해 금지, 내장 배터리) |
 
 ---
 
-## 14. 열린 질문
+## 14. 결정 사항
 
-1. High 임계치 기본값을 "끔(80%)"으로 둘지, "켬(100%)"으로 둘지
-2. 연결이 끊긴 기기를 트레이 메뉴에도 회색으로 보여 줄지, 설정 화면에만 보여 줄지
-3. Intel Mac 빌드를 MVP에 넣을지
-4. `main` 푸시마다 정식 Release로 올릴지, prerelease로 올리고 태그 푸시 때만 정식 Release로 올릴지
-5. 최소 지원 OS 버전 (예: macOS 13+, Windows 10 21H2+, Ubuntu 22.04+)
+- 알림 기본값: Low 20% 이하, High 80% 이상 모두 기본으로 켠다.
+- 연결 끊긴 기기: 트레이 메뉴에는 표시하지 않고 설정 화면에만 마지막 잔량과 시각을 표시한다.
+- Intel Mac: 지원하지 않는다. macOS는 Apple Silicon(arm64) 빌드만 배포한다.
+- 릴리스: `main` 푸시마다 정식 Release로 게시한다.
+- 최소 지원 OS: macOS 13+, Windows 10 21H2+, Ubuntu 22.04+ (및 동급 배포판).
