@@ -114,6 +114,15 @@ class AlertEngineTest {
     }
 
     @Test
+    fun highNotificationText() {
+        val sim = Sim()
+        sim.poll(78)
+        val n = sim.pollDevice(device(BatteryComponent.MAIN to 82)).single()
+        assertEquals("MX Master 3 80% 이상", n.title)
+        assertEquals("현재 82%", n.body)
+    }
+
+    @Test
     fun highRearmsAfterHysteresis() {
         val sim = Sim()
         sim.poll(79)
@@ -182,8 +191,8 @@ class AlertEngineTest {
         val n = sim.pollDevice(airpods).single()
         assertEquals(AlertTarget.BUDS, n.target)
         assertEquals(18, n.level) // 케이스(5%)는 기본 제외
-        assertEquals("MX Master 3 배터리 낮음", n.title)
-        assertEquals("현재 18% (기준 20%) — 충전이 필요합니다", n.body)
+        assertEquals("MX Master 3 20% 이하", n.title)
+        assertEquals("현재 18%", n.body)
     }
 
     @Test
@@ -193,7 +202,7 @@ class AlertEngineTest {
         )
         val n = Sim(settings).pollDevice(device(BatteryComponent.LEFT to 10, BatteryComponent.RIGHT to 18, BatteryComponent.CASE to 50))
         assertEquals(setOf(AlertTarget.LEFT to 10, AlertTarget.RIGHT to 18), n.map { it.target to it.level }.toSet())
-        assertTrue(n.any { it.title == "MX Master 3 (왼쪽) 배터리 낮음" })
+        assertTrue(n.any { it.title == "MX Master 3 (왼쪽) 20% 이하" })
     }
 
     @Test

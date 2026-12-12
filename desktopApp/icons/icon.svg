@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ED06A"/>
+      <stop offset="1" stop-color="#0A9F4A"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <!-- 본체: 824x824 스퀘어클, 바깥 100px 여백은 투명 -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#shadow)"/>
+  <!-- 가로형 배터리 외곽선 -->
+  <rect x="204" y="352" width="548" height="320" rx="76" fill="none" stroke="#fff" stroke-width="40"/>
+  <!-- 오른쪽 단자 -->
+  <path d="M786 442h10a30 30 0 0 1 30 30v80a30 30 0 0 1-30 30h-10z" fill="#fff"/>
+  <!-- 잔량 약 60% 채움 -->
+  <rect x="250" y="398" width="300" height="228" rx="42" fill="#fff"/>
+  <!-- 번개 -->
+  <path d="M430 418L338 538h60l-24 78l100-132h-62z" fill="#0A9F4A"/>
+</svg>

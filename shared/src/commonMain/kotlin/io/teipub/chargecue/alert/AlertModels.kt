@@ -54,15 +54,13 @@ data class AlertNotification(
                 AlertTarget.RIGHT -> " (오른쪽)"
                 AlertTarget.CASE -> " (케이스)"
             }
-            val state = if (direction == AlertDirection.LOW) "배터리 낮음" else "배터리 충분"
-            return "$deviceName$label $state"
+            val comparison = if (direction == AlertDirection.LOW) "이하" else "이상"
+            return "$deviceName$label $threshold% $comparison"
         }
 
+    /** 예: "현재 18%". */
     val body: String
-        get() = when (direction) {
-            AlertDirection.LOW -> "현재 $level% (기준 $threshold%) — 충전이 필요합니다"
-            AlertDirection.HIGH -> "현재 $level% (기준 $threshold%) — 충전을 멈춰도 됩니다"
-        }
+        get() = "현재 $level%"
 }
 
 data class AlertEvaluation(val state: AlertState, val notifications: List<AlertNotification>)

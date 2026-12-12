@@ -45,16 +45,19 @@ compose.desktop {
 
             macOS {
                 bundleID = "io.teipub.chargecue"
+                iconFile.set(project.file("icons/icon.icns"))
                 // Dock 아이콘 없이 메뉴바에만 상주
                 infoPlist { extraKeysRawXml = "<key>LSUIElement</key><true/>" }
             }
             windows {
                 menuGroup = "ChargeCue"
+                iconFile.set(project.file("icons/icon.ico"))
                 // 업그레이드 식별용 UUID. 절대 바꾸지 말 것(바꾸면 기존 설치본을 업그레이드하지 못함)
                 upgradeUuid = "A27C65D9-E159-4CE8-9B62-D98B51FB13ED"
             }
             linux {
                 packageName = "charge-cue"
+                iconFile.set(project.file("icons/icon.png"))
             }
         }
     }

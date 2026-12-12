@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
@@ -99,10 +101,17 @@ fun main() {
             )
         }
 
+        // 설정 창 아이콘(Windows/Linux 작업표시줄용). 리소스에서 한 번만 읽는다.
+        val appIcon = remember {
+            Thread.currentThread().contextClassLoader.getResourceAsStream("icon.png")
+                ?.use { BitmapPainter(loadImageBitmap(it)) }
+        }
+
         if (settingsOpen) {
             Window(
                 onCloseRequest = { if (trayAvailable) settingsOpen = false else exitApplication() },
                 title = "ChargeCue 설정",
+                icon = appIcon,
                 state = rememberWindowState(width = 520.dp, height = 760.dp),
             ) {
                 LaunchedEffect(Unit) { window.toFront() }
