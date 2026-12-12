@@ -20,8 +20,16 @@
 xattr -dr com.apple.quarantine /Applications/ChargeCue.app
 ```
 
-### Windows: SmartScreen 안내
-코드 서명이 없어 "Windows의 PC 보호" 경고가 뜰 수 있습니다. **추가 정보 → 실행**을 선택하세요.
+### Windows: 서명되지 않은 설치 파일 안내
+설치 파일에 코드 서명이 없어 다운로드와 설치 때 경고가 뜰 수 있습니다. 파일에는 문제가 없습니다.
+
+1. **다운로드 차단** (Edge: "…은(는) 일반적으로 다운로드되지 않습니다")
+   - 경고 오른쪽의 **`…` → 유지**를 선택합니다.
+   - 다시 경고가 나오면 **자세히 표시 → 그래도 유지**를 선택합니다.
+2. **설치 차단** ("Windows의 PC 보호" 파란 창)
+   - **추가 정보 → 실행**을 선택합니다.
+
+처음 설치할 때 한 번만 거치면 됩니다.
 
 ### Linux: 트레이와 배터리 안내
 - GNOME은 기본적으로 트레이 아이콘을 표시하지 않습니다. AppIndicator 확장(예: `gnome-shell-extension-appindicator`)이 필요합니다.
