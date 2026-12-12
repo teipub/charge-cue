@@ -40,6 +40,8 @@ fun main() {
         System.setProperty("apple.awt.UIElement", "true")
         // 메뉴바 아이콘을 템플릿 이미지로 써서 라이트/다크 모드에 맞춘다.
         System.setProperty("apple.awt.enableTemplateImages", "true")
+        // 창 모양(제목 표시줄 포함)을 시스템 라이트/다크 모드에 맞춘다. 기본값은 항상 라이트라 다크 모드에서 제목 글자가 어둡게 나온다.
+        System.setProperty("apple.awt.application.appearance", "system")
     }
     val store = FileStateStore()
     val autoStart = AutoStart.create(os)
@@ -114,7 +116,14 @@ fun main() {
                 icon = appIcon,
                 state = rememberWindowState(width = 520.dp, height = 760.dp),
             ) {
-                LaunchedEffect(Unit) { window.toFront() }
+                LaunchedEffect(Unit) {
+                    if (os == HostOs.MAC) {
+                        // 내용을 제목 표시줄 아래까지 그리고 제목 표시줄을 투명하게 해서 창 배경과 하나로 보이게 한다.
+                        window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
+                        window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
+                    }
+                    window.toFront()
+                }
                 ChargeCueTheme {
                     SettingsScreen(
                         snapshot = snapshot,
@@ -132,6 +141,7 @@ fun main() {
                         },
                         onRefresh = ::refresh,
                         onTestNotification = { notifier.send("ChargeCue 테스트 알림", "알림이 이렇게 표시됩니다.") },
+                        topInset = if (os == HostOs.MAC) 28.dp else 0.dp,
                     )
                 }
             }

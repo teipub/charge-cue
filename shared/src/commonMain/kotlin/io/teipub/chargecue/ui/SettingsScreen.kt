@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nucleusframework.macoscompose.components.CheckBox
 import dev.nucleusframework.macoscompose.components.GroupedList
@@ -62,9 +63,11 @@ fun SettingsScreen(
     onAutoStartChange: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onTestNotification: () -> Unit,
+    /** 내용이 제목 표시줄 아래까지 이어지는 창(macOS)에서 신호등 버튼·제목과 겹치지 않게 둘 위쪽 여백. */
+    topInset: Dp = 0.dp,
 ) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().padding(top = topInset).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // 기기
