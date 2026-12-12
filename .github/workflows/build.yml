@@ -3,7 +3,16 @@ name: Build
 on:
   push:
     branches: [main]
+    # 문서만 바뀐 푸시는 빌드·릴리스하지 않는다(필요하면 workflow_dispatch로 수동 실행)
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
   workflow_dispatch:
 
 permissions:
