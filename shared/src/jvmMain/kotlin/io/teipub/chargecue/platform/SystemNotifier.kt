@@ -160,7 +160,7 @@ class SystemNotifier(
 
         private fun runQuietly(command: List<String>): Boolean = try {
             val p = ProcessBuilder(command).redirectErrorStream(true).start()
-            p.inputStream.readBytes()
+            val _ = p.inputStream.readBytes()
             p.waitFor(5, TimeUnit.SECONDS) && p.exitValue() == 0
         } catch (e: Exception) {
             log.log(Level.FINE, "알림 명령 실패: ${command.first()}", e)

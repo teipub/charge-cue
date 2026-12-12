@@ -46,8 +46,8 @@ object SingleInstance {
         return try {
             Primary(dir, channel, lock)
         } catch (e: Exception) {
-            runCatching { lock.release() }
-            runCatching { channel.close() }
+            val _ = runCatching { lock.release() }
+            val _ = runCatching { channel.close() }
             throw e
         }
     }
@@ -134,10 +134,10 @@ object SingleInstance {
         override fun close() {
             if (closed) return
             closed = true
-            runCatching { server.close() }
-            runCatching { Files.deleteIfExists(dir.resolve(PORT_FILE)) }
-            runCatching { lock.release() }
-            runCatching { channel.close() }
+            val _ = runCatching { server.close() }
+            val _ = runCatching { Files.deleteIfExists(dir.resolve(PORT_FILE)) }
+            val _ = runCatching { lock.release() }
+            val _ = runCatching { channel.close() }
         }
     }
 }

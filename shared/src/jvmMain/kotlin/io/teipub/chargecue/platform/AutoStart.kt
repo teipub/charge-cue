@@ -138,7 +138,7 @@ class WindowsRunKey(
 
         private fun run(command: List<String>): Int {
             val p = ProcessBuilder(command).redirectErrorStream(true).start()
-            p.inputStream.readBytes()
+            val _ = p.inputStream.readBytes()
             return if (p.waitFor(10, TimeUnit.SECONDS)) p.exitValue() else -1.also { p.destroyForcibly() }
         }
     }

@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.res.loadImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
@@ -48,6 +48,7 @@ import java.awt.desktop.SystemSleepEvent
 import java.awt.desktop.SystemSleepListener
 import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
+import org.jetbrains.skia.Image
 
 /** 절전 해제 후 수집 예약 동작. composition 안에서 채워진다. */
 @Volatile
@@ -95,7 +96,7 @@ fun main() {
         val notifier = remember {
             SystemNotifier(
                 trayNotify = { title, body ->
-                    trayState.sendNotification(Notification(title, body, Notification.Type.Warning))
+                    trayState.sendNotification(Notification(title, body, Notification.Type.None))
                 },
                 os = os,
                 // 알림 클릭(임의 스레드) -> AWT 스레드에서 설정 창 열기. requestShow는 아래에서 정의되므로 참조로 넘긴다.
@@ -204,7 +205,7 @@ fun main() {
         // 설정 창 아이콘(Windows/Linux 작업표시줄용). 리소스에서 한 번만 읽는다.
         val appIcon = remember {
             Thread.currentThread().contextClassLoader.getResourceAsStream("icon.png")
-                ?.use { BitmapPainter(loadImageBitmap(it)) }
+                ?.use { BitmapPainter(Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()) }
         }
 
         if (settingsOpen) {

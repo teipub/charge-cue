@@ -39,7 +39,7 @@ class FileStateStore(private val dir: Path = defaultDirectory()) : StateStore {
             json.decodeFromString(serializer, Files.readString(file))
         } catch (e: Exception) {
             log.log(Level.WARNING, "$file 읽기 실패, 기본값으로 시작합니다", e)
-            runCatching { Files.move(file, file.resolveSibling("$name.corrupt"), StandardCopyOption.REPLACE_EXISTING) }
+            val _ = runCatching { Files.move(file, file.resolveSibling("$name.corrupt"), StandardCopyOption.REPLACE_EXISTING) }
             null
         }
     }

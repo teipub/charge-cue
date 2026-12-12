@@ -25,12 +25,14 @@ object NotificationSettingsLauncher {
 
     /** 앱 전용 화면을 먼저 시도하고 실패하면 알림 설정 첫 화면을 연다. [exec]는 성공 여부를 돌려준다. */
     fun open(exec: (List<String>) -> Boolean = ::run) {
-        if (!exec(listOf("open", APP_URL))) exec(listOf("open", GENERAL_URL))
+        if (!exec(listOf("open", APP_URL))) {
+            val _ = exec(listOf("open", GENERAL_URL))
+        }
     }
 
     private fun run(command: List<String>): Boolean = try {
         val p = ProcessBuilder(command).redirectErrorStream(true).start()
-        p.inputStream.readBytes()
+        val _ = p.inputStream.readBytes()
         p.waitFor(5, TimeUnit.SECONDS) && p.exitValue() == 0
     } catch (e: Exception) {
         log.log(Level.FINE, "시스템 설정 열기 실패", e)
