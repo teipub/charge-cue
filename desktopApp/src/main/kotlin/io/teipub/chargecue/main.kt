@@ -18,8 +18,11 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import io.teipub.chargecue.monitor.BatteryMonitor
+import io.teipub.chargecue.monitor.WakeDetector
 import io.teipub.chargecue.platform.AutoStart
 import io.teipub.chargecue.platform.FileStateStore
+import io.teipub.chargecue.platform.NotificationPermission
+import io.teipub.chargecue.platform.NotificationSettingsLauncher
 import io.teipub.chargecue.platform.SingleInstance
 import io.teipub.chargecue.platform.SystemNotifier
 import io.teipub.chargecue.provider.HostOs
@@ -31,12 +34,22 @@ import io.teipub.chargecue.ui.DeviceLabels
 import io.teipub.chargecue.ui.SettingsScreen
 import io.teipub.chargecue.ui.TrayModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Desktop
 import java.awt.SystemTray
 import java.awt.desktop.AppReopenedListener
+import java.awt.desktop.SystemSleepEvent
+import java.awt.desktop.SystemSleepListener
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
+
+/** 절전 해제 후 수집 예약 동작. composition 안에서 채워진다. */
+@Volatile
+private var scheduleWake: () -> Unit = {}
+private fun scheduleWakePoll() = scheduleWake()
 
 /** 알림 클릭 시 설정 창을 여는 동작. composition 안에서 채워진다. */
 private val showHook = java.util.concurrent.atomic.AtomicReference<() -> Unit> {}
@@ -80,12 +93,14 @@ fun main() {
             BatteryMonitor(
                 provider = ProviderFactory.create(os),
                 store = store,
-                onNotification = { notifier.send(it.title, it.body) },
+                onNotification = { notifier.send(it) },
                 clock = System::currentTimeMillis,
+                onResolved = { notifier.resolve(it) },
             )
         }
         val snapshot by monitor.snapshot.collectAsState()
         val settings by monitor.settings.collectAsState()
+        val notificationPermission by notifier.permission.collectAsState()
         // 트레이를 쓸 수 없는 환경(예: AppIndicator 확장이 없는 GNOME)에서는 설정 창을 띄워 둔다.
         var settingsOpen by remember { mutableStateOf(!trayAvailable || System.getenv("CHARGECUE_OPEN_SETTINGS") == "1") }
         var autoStartUi by remember { mutableStateOf(autoStartState(autoStart)) }
@@ -96,6 +111,13 @@ fun main() {
             showRequests++
         }
         showHook.set { SwingUtilities.invokeLater { requestShow() } }
+        // 깨어난 직후엔 블루투스가 아직 재연결되지 않았을 수 있어 10초 뒤에 수집한다. 이미 예약돼 있으면 합친다.
+        val wakeJob = remember { AtomicReference<Job?>(null) }
+        scheduleWake = {
+            if (wakeJob.get()?.isActive != true) {
+                wakeJob.set(scope.launch(Dispatchers.Default) { delay(10_000); monitor.requestPoll() })
+            }
+        }
 
         // 검증용 디버그 훅: CHARGECUE_TEST_NOTIFICATION=1이면 시작 5초 후 테스트 알림을 1회 보낸다.
         LaunchedEffect(Unit) {
@@ -113,13 +135,27 @@ fun main() {
             val reopenListener = AppReopenedListener { SwingUtilities.invokeLater { requestShow() } }
             val reopenSupported = desktop?.isSupported(Desktop.Action.APP_EVENT_REOPENED) == true
             if (reopenSupported) desktop.addAppEventListener(reopenListener)
+            // 절전 해제: 블루투스 재연결 시간을 두고 즉시 수집한다.
+            val sleepListener = object : SystemSleepListener {
+                override fun systemAboutToSleep(e: SystemSleepEvent) {}
+                override fun systemAwoke(e: SystemSleepEvent) = scheduleWakePoll()
+            }
+            val sleepSupported = desktop?.isSupported(Desktop.Action.APP_EVENT_SYSTEM_SLEEP) == true
+            if (sleepSupported) desktop.addAppEventListener(sleepListener)
             onDispose {
                 if (reopenSupported) desktop.removeAppEventListener(reopenListener)
+                if (sleepSupported) desktop.removeAppEventListener(sleepListener)
             }
         }
 
         LaunchedEffect(Unit) {
             withContext(Dispatchers.Default) { monitor.run() }
+        }
+        // 공통 폴백: 시계 점프로 절전 해제를 감지한다(위의 시스템 절전 이벤트와 중복돼도 한 번만 수집).
+        LaunchedEffect(Unit) {
+            withContext(Dispatchers.Default) {
+                WakeDetector(System::currentTimeMillis, { System.nanoTime() / 1_000_000 }).watch { scheduleWakePoll() }
+            }
         }
         fun refresh() {
             scope.launch(Dispatchers.Default) { monitor.pollOnce() }
@@ -175,6 +211,16 @@ fun main() {
                 }
                 LaunchedEffect(showRequests) {
                     if (showRequests > 0) bringToFront(window)
+                    // 창이 열릴 때마다 알림 권한을 다시 읽는다.
+                    notifier.refreshPermission()
+                }
+                // 시스템 설정에서 권한을 바꾸고 돌아온 경우를 반영한다.
+                DisposableEffect(window) {
+                    val focusListener = object : java.awt.event.WindowAdapter() {
+                        override fun windowGainedFocus(e: java.awt.event.WindowEvent) = notifier.refreshPermission()
+                    }
+                    window.addWindowFocusListener(focusListener)
+                    onDispose { window.removeWindowFocusListener(focusListener) }
                 }
                 ChargeCueTheme {
                     SettingsScreen(
@@ -194,6 +240,8 @@ fun main() {
                         onRefresh = ::refresh,
                         onTestNotification = { notifier.send("ChargeCue 테스트 알림", "알림이 이렇게 표시됩니다.") },
                         topInset = if (os == HostOs.MAC) 28.dp else 0.dp,
+                        notificationsDenied = notificationPermission == NotificationPermission.DENIED,
+                        onOpenNotificationSettings = { scope.launch(Dispatchers.IO) { NotificationSettingsLauncher.open() } },
                     )
                 }
             }

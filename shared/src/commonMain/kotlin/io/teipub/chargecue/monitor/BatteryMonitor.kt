@@ -1,18 +1,20 @@
 package io.teipub.chargecue.monitor
 
 import io.teipub.chargecue.alert.AlertEngine
+import io.teipub.chargecue.alert.AlertKey
 import io.teipub.chargecue.alert.AlertNotification
 import io.teipub.chargecue.model.BatteryReading
 import io.teipub.chargecue.model.BluetoothBatteryProvider
 import io.teipub.chargecue.model.BluetoothDeviceBattery
 import io.teipub.chargecue.settings.AppSettings
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /** UI에 보여 줄 기기 상태. */
@@ -40,8 +42,12 @@ class BatteryMonitor(
     private val store: StateStore,
     private val onNotification: (AlertNotification) -> Unit,
     private val clock: () -> Long,
+    /** 알림 판정에서 fired가 해제된 키들(회복 등). 알림 센터의 지난 알림을 지우는 데 쓴다. */
+    private val onResolved: (List<AlertKey>) -> Unit = {},
 ) {
     private val mutex = Mutex()
+    /** [requestPoll] 신호. 여러 번 와도 한 번으로 합쳐진다. */
+    private val pollTrigger = Channel<Unit>(Channel.CONFLATED)
     private val _settings = MutableStateFlow(store.loadSettings().normalized())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
     private var state: PersistedState = store.loadState()
@@ -83,14 +89,22 @@ class BatteryMonitor(
         state = newState
 
         _snapshot.value = MonitorSnapshot(statuses(devices), lastPollAt = now, lastError = null)
+        if (evaluation.resolved.isNotEmpty()) onResolved(evaluation.resolved)
         evaluation.notifications.forEach(onNotification)
     }
 
-    /** 취소될 때까지 [AppSettings.pollIntervalSeconds] 간격으로 수집한다. */
+    /** 대기 중인 [run] 루프를 주기와 상관없이 바로 깨워 수집하게 한다(절전 해제 직후 등). 짧은 시간에 여러 번 불러도 합쳐진다. */
+    fun requestPoll() {
+        pollTrigger.trySend(Unit)
+    }
+
+    /** 취소될 때까지 [AppSettings.pollIntervalSeconds] 간격으로, 또는 [requestPoll] 요청이 오면 즉시 수집한다. */
     suspend fun run() {
         while (true) {
+            // 수집 전에 쌓인 요청은 이번 수집으로 충족되므로 비운다. 수집 중에 온 요청은 남겨 바로 다시 수집한다.
+            pollTrigger.tryReceive()
             pollOnce()
-            delay(_settings.value.pollIntervalSeconds.seconds)
+            withTimeoutOrNull(_settings.value.pollIntervalSeconds.seconds) { pollTrigger.receive() }
         }
     }
 

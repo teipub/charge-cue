@@ -11,6 +11,8 @@ data class AlertDefaults(
     val highThreshold: Int = 80,
     val hysteresis: Int = 5,
     val cooldownMinutes: Int = 60,
+    /** Low 상태가 계속될 때 다시 알리는 간격(분). 0이면 반복하지 않는다. */
+    val repeatMinutes: Int = 0,
 )
 
 /** AirPods 계열에서 L/R 잔량에 규칙을 적용하는 방식. */
@@ -54,6 +56,7 @@ data class AppSettings(
             highThreshold = clampHigh(d.highThreshold ?: defaults.highThreshold, low),
             hysteresis = defaults.hysteresis.coerceIn(HYSTERESIS_RANGE),
             cooldownMillis = defaults.cooldownMinutes.coerceIn(COOLDOWN_RANGE) * 60_000L,
+            repeatMillis = defaults.repeatMinutes.coerceIn(REPEAT_RANGE) * 60_000L,
             budsMode = d.budsMode,
             includeCase = d.includeCase,
         )
@@ -68,6 +71,7 @@ data class AppSettings(
                 highThreshold = clampHigh(defaults.highThreshold, low),
                 hysteresis = defaults.hysteresis.coerceIn(HYSTERESIS_RANGE),
                 cooldownMinutes = defaults.cooldownMinutes.coerceIn(COOLDOWN_RANGE),
+                repeatMinutes = defaults.repeatMinutes.coerceIn(REPEAT_RANGE),
             ),
             pollIntervalSeconds = pollIntervalSeconds.coerceIn(POLL_RANGE),
         )
@@ -78,6 +82,7 @@ data class AppSettings(
         val HIGH_RANGE = 1..100
         val HYSTERESIS_RANGE = 1..20
         val COOLDOWN_RANGE = 0..1440
+        val REPEAT_RANGE = 0..1440
         val POLL_RANGE = 30..3600
 
         private fun clampLow(v: Int) = v.coerceIn(LOW_RANGE)
@@ -95,6 +100,8 @@ data class EffectiveAlertSettings(
     val highThreshold: Int,
     val hysteresis: Int,
     val cooldownMillis: Long,
+    /** 0이면 Low 반복 알림 끔. */
+    val repeatMillis: Long,
     val budsMode: BudsMode,
     val includeCase: Boolean,
 )

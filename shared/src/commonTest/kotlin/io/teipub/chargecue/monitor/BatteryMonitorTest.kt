@@ -6,6 +6,11 @@ import io.teipub.chargecue.model.BatteryReading
 import io.teipub.chargecue.model.BluetoothBatteryProvider
 import io.teipub.chargecue.model.BluetoothDeviceBattery
 import io.teipub.chargecue.settings.AppSettings
+import io.teipub.chargecue.alert.AlertKey
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -119,5 +124,48 @@ class BatteryMonitorSettingsFlowTest {
         val m = BatteryMonitor({ Result.success(emptyList()) }, store, {}, { 0L })
         m.updateSettings(m.settings.value.copy(pollIntervalSeconds = 120))
         assertEquals(120, m.settings.value.pollIntervalSeconds)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BatteryMonitorWakeTest {
+    private var polls = 0
+    private val provider = BluetoothBatteryProvider { polls++; Result.success(emptyList()) }
+
+    @Test
+    fun requestPollWakesLoopBeforeInterval() = runTest {
+        val m = BatteryMonitor(provider, MemoryStore(), {}, { 0L }) // 기본 주기 60초
+        val job = launch { m.run() }
+        runCurrent()
+        assertEquals(1, polls)
+        advanceTimeBy(10_000)
+        assertEquals(1, polls)
+        m.requestPoll(); m.requestPoll() // 합쳐져 한 번만 수집
+        runCurrent()
+        assertEquals(2, polls)
+        advanceTimeBy(59_000) // 요청 이후 다시 주기(60초) 계산
+        assertEquals(2, polls)
+        advanceTimeBy(1_001)
+        assertEquals(3, polls)
+        job.cancel()
+    }
+}
+
+class BatteryMonitorResolvedTest {
+    @Test
+    fun onResolvedCalledOnRecovery() = runTest {
+        var level = 15
+        val resolved = mutableListOf<List<AlertKey>>()
+        val m = BatteryMonitor(
+            { Result.success(listOf(mouse(level))) }, MemoryStore(), {}, { 0L }, onResolved = { resolved += it },
+        )
+        m.pollOnce()
+        assertEquals(emptyList(), resolved)
+        level = 30
+        m.pollOnce()
+        assertEquals(1, resolved.size)
+        assertEquals("AA:BB:CC:00:00:01", resolved.single().single().deviceId)
+        m.pollOnce()
+        assertEquals(1, resolved.size)
     }
 }

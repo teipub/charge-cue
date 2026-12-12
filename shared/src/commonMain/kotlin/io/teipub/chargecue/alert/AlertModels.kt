@@ -46,6 +46,8 @@ data class AlertNotification(
     val level: Int,
     val threshold: Int,
 ) {
+    val key: AlertKey get() = AlertKey(deviceId, target, direction)
+
     val title: String
         get() {
             val label = when (target) {
@@ -63,4 +65,15 @@ data class AlertNotification(
         get() = "현재 $level%"
 }
 
-data class AlertEvaluation(val state: AlertState, val notifications: List<AlertNotification>)
+/** 알림 한 건을 식별하는 키(기기·대상·방향). 알림 센터의 알림을 대체·제거할 때 쓴다. */
+data class AlertKey(val deviceId: String, val target: AlertTarget, val direction: AlertDirection)
+
+/**
+ * 판정 결과. [resolved]는 이번 판정에서 fired가 해제된 키(회복 또는 해당 알림을 끈 경우)로,
+ * 해제되는 시점에 한 번만 담긴다.
+ */
+data class AlertEvaluation(
+    val state: AlertState,
+    val notifications: List<AlertNotification>,
+    val resolved: List<AlertKey> = emptyList(),
+)

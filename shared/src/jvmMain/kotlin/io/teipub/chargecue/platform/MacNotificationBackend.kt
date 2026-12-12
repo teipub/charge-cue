@@ -1,6 +1,7 @@
 package io.teipub.chargecue.platform
 
 import dev.nucleusframework.notification.AuthorizationOption
+import dev.nucleusframework.notification.AuthorizationStatus
 import dev.nucleusframework.notification.NotificationCenter
 import dev.nucleusframework.notification.NotificationCenterDelegate
 import dev.nucleusframework.notification.NotificationContent
@@ -24,8 +25,11 @@ interface MacNotificationBackend {
     /** 알림 권한(alert, sound)을 요청한다. 이미 결정돼 있으면 즉시 결과가 온다. */
     fun requestAuthorization(callback: (granted: Boolean, error: String?) -> Unit)
 
-    /** 현재 알림 권한 상태를 문자열로 알려 준다(로그용). */
-    fun describeSettings(callback: (String) -> Unit) {}
+    /** 현재 알림 권한 상태를 조회한다. 시스템 설정에서 바뀐 값도 반영된다. */
+    fun queryPermission(callback: (NotificationPermission) -> Unit)
+
+    /** 알림 센터에 전달된 알림 중 [identifiers]에 해당하는 것을 지운다. */
+    fun removeDelivered(identifiers: List<String>)
 
     /** 즉시 알림을 추가한다. [callback]의 error가 null이면 성공. */
     fun add(identifier: String, title: String, body: String, callback: (error: String?) -> Unit)
@@ -49,8 +53,20 @@ object NucleusMacNotificationBackend : MacNotificationBackend {
         NotificationCenter.requestAuthorization(setOf(AuthorizationOption.ALERT, AuthorizationOption.SOUND), callback)
     }
 
-    override fun describeSettings(callback: (String) -> Unit) {
-        NotificationCenter.getNotificationSettings { callback(it.toString()) }
+    override fun queryPermission(callback: (NotificationPermission) -> Unit) {
+        NotificationCenter.getNotificationSettings {
+            callback(
+                when (it.authorizationStatus) {
+                    AuthorizationStatus.NOT_DETERMINED -> NotificationPermission.UNKNOWN
+                    AuthorizationStatus.DENIED -> NotificationPermission.DENIED
+                    AuthorizationStatus.AUTHORIZED, AuthorizationStatus.PROVISIONAL, AuthorizationStatus.EPHEMERAL -> NotificationPermission.GRANTED
+                },
+            )
+        }
+    }
+
+    override fun removeDelivered(identifiers: List<String>) {
+        NotificationCenter.removeDeliveredNotifications(identifiers)
     }
 
     override fun add(identifier: String, title: String, body: String, callback: (error: String?) -> Unit) {

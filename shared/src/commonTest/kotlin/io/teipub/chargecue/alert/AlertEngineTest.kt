@@ -19,6 +19,7 @@ private const val MIN = 60_000L
 private class Sim(var settings: AppSettings = AppSettings()) {
     var state = AlertState()
     var now = 0L
+    var resolved: List<AlertKey> = emptyList()
 
     /** level == null이면 연결 끊김. 이번 폴링의 알림을 (방향, 잔량) 목록으로 돌려준다. */
     fun poll(level: Int?, advanceMinutes: Long = 1): List<Pair<AlertDirection, Int>> =
@@ -29,6 +30,7 @@ private class Sim(var settings: AppSettings = AppSettings()) {
         now += advanceMinutes * MIN
         val result = AlertEngine.evaluate(listOf(d), settings, state, now)
         state = result.state
+        resolved = result.resolved
         return result.notifications
     }
 
@@ -210,5 +212,68 @@ class AlertEngineTest {
         val result = AlertEngine.evaluate(listOf(device()), AppSettings(), AlertState(), 0)
         assertEquals(emptyList(), result.notifications)
         assertEquals(AlertState(), result.state)
+    }
+
+    private fun repeating(minutes: Int) = Sim(AppSettings(defaults = AlertDefaults(repeatMinutes = minutes)))
+
+    @Test
+    fun repeatOffDoesNotRenotify() {
+        val sim = repeating(0)
+        assertEquals(listOf(LOW to 15), sim.poll(15))
+        repeat(5) { assertEquals(emptyList(), sim.poll(15, advanceMinutes = 120)) }
+    }
+
+    @Test
+    fun repeatNotifiesEveryInterval() {
+        val sim = repeating(30)
+        assertEquals(listOf(LOW to 15), sim.poll(15))
+        assertEquals(emptyList(), sim.poll(15, advanceMinutes = 29))
+        assertEquals(listOf(LOW to 14), sim.poll(14, advanceMinutes = 1)) // 30분 경과
+        assertEquals(emptyList(), sim.poll(14, advanceMinutes = 29))
+        assertEquals(listOf(LOW to 13), sim.poll(13, advanceMinutes = 1)) // 직전 알림 기준으로 다시 30분
+    }
+
+    @Test
+    fun repeatSuppressedWhileRisingAndStopsAfterRelease() {
+        val sim = repeating(30)
+        sim.poll(15)
+        assertEquals(emptyList(), sim.poll(16, advanceMinutes = 30)) // 상승 중(충전)
+        assertEquals(emptyList(), sim.poll(25, advanceMinutes = 30)) // 해제(20+5)
+        assertEquals(emptyList(), sim.poll(25, advanceMinutes = 120)) // Low 이하가 아니므로 반복 없음
+    }
+
+    @Test
+    fun resolvedReportedOnceWhenLowRecovers() {
+        val sim = Sim()
+        sim.poll(15)
+        assertEquals(emptyList(), sim.resolved)
+        sim.poll(22) // 아직 해제폭(25) 미만
+        assertEquals(emptyList(), sim.resolved)
+        sim.poll(25)
+        assertEquals(listOf(AlertKey("AA:BB:CC:00:00:01", AlertTarget.MAIN, LOW)), sim.resolved)
+        sim.poll(26)
+        assertEquals(emptyList(), sim.resolved)
+    }
+
+    @Test
+    fun resolvedReportedWhenHighReleases() {
+        val sim = Sim()
+        sim.poll(70)
+        assertEquals(listOf(HIGH to 80), sim.poll(80))
+        sim.poll(77)
+        assertEquals(emptyList(), sim.resolved)
+        sim.poll(75)
+        assertEquals(listOf(AlertKey("AA:BB:CC:00:00:01", AlertTarget.MAIN, HIGH)), sim.resolved)
+    }
+
+    @Test
+    fun resolvedReportedWhenAlertDisabledWhileFired() {
+        val sim = Sim()
+        sim.poll(15)
+        sim.settings = AppSettings(defaults = AlertDefaults(lowEnabled = false))
+        sim.poll(15)
+        assertEquals(listOf(AlertKey("AA:BB:CC:00:00:01", AlertTarget.MAIN, LOW)), sim.resolved)
+        sim.poll(15)
+        assertEquals(emptyList(), sim.resolved)
     }
 }

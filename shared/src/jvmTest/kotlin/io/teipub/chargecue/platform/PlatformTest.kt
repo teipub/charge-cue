@@ -1,6 +1,10 @@
 package io.teipub.chargecue.platform
 
 import io.teipub.chargecue.provider.HostOs
+import io.teipub.chargecue.alert.AlertDirection
+import io.teipub.chargecue.alert.AlertKey
+import io.teipub.chargecue.alert.AlertNotification
+import io.teipub.chargecue.alert.AlertTarget
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,11 +71,15 @@ class SystemNotifierTest {
         val granted: Boolean = true,
         val addError: String? = null,
     ) : MacNotificationBackend {
+        var permission = if (granted) NotificationPermission.GRANTED else NotificationPermission.DENIED
+        val removed = mutableListOf<String>()
         var click: (() -> Unit)? = null
         var authRequests = 0
         val added = mutableListOf<Triple<String, String, String>>()
         override fun registerDelegate(onClick: () -> Unit) { click = onClick }
         override fun requestAuthorization(callback: (Boolean, String?) -> Unit) { authRequests++; callback(granted, null) }
+        override fun queryPermission(callback: (NotificationPermission) -> Unit) = callback(permission)
+        override fun removeDelivered(identifiers: List<String>) { removed += identifiers }
         override fun add(identifier: String, title: String, body: String, callback: (String?) -> Unit) {
             added += Triple(identifier, title, body); callback(addError)
         }
@@ -148,5 +156,74 @@ class SystemNotifierTest {
         notifier(HostOs.WINDOWS, success = true).send("t", "b")
         assertTrue(commands.isEmpty())
         assertEquals(listOf("t" to "b"), tray)
+    }
+
+    private val lowNotification = AlertNotification("AA:BB", "Mouse", AlertTarget.MAIN, AlertDirection.LOW, 15, 20)
+
+    @Test
+    fun alertNotificationUsesFixedIdentifierPerTarget() {
+        val backend = FakeBackend()
+        val n = notifier(HostOs.MAC, success = true, backend = backend)
+        n.start()
+        n.send(lowNotification)
+        n.send(lowNotification.copy(level = 10))
+        assertEquals(listOf("chargecue/AA:BB/MAIN/LOW", "chargecue/AA:BB/MAIN/LOW"), backend.added.map { it.first })
+        assertEquals(listOf("Mouse 20% 이하", "Mouse 20% 이하"), backend.added.map { it.second })
+    }
+
+    @Test
+    fun resolveRemovesDeliveredByFixedIdentifier() {
+        val backend = FakeBackend()
+        val n = notifier(HostOs.MAC, success = true, backend = backend)
+        n.start()
+        n.resolve(listOf(AlertKey("AA:BB", AlertTarget.MAIN, AlertDirection.LOW), AlertKey("AA:BB", AlertTarget.LEFT, AlertDirection.HIGH)))
+        assertEquals(listOf("chargecue/AA:BB/MAIN/LOW", "chargecue/AA:BB/LEFT/HIGH"), backend.removed)
+    }
+
+    @Test
+    fun resolveIsNoOpWithoutNativeBackend() {
+        val backend = FakeBackend(isAvailable = false)
+        notifier(HostOs.MAC, success = true, backend = backend).resolve(listOf(AlertKey("AA:BB", AlertTarget.MAIN, AlertDirection.LOW)))
+        notifier(HostOs.LINUX, success = true).resolve(listOf(AlertKey("AA:BB", AlertTarget.MAIN, AlertDirection.LOW)))
+        assertTrue(backend.removed.isEmpty() && commands.isEmpty() && tray.isEmpty())
+    }
+
+    @Test
+    fun permissionDeniedThenGrantedSwitchesBackToNative() {
+        val backend = FakeBackend(granted = false)
+        val n = notifier(HostOs.MAC, success = true, backend = backend)
+        assertEquals(NotificationPermission.UNKNOWN, n.permission.value)
+        n.start()
+        assertEquals(NotificationPermission.DENIED, n.permission.value)
+        n.send("a", "b")
+        assertTrue(backend.added.isEmpty())
+        assertEquals(1, commands.size) // osascript 폴백
+
+        backend.permission = NotificationPermission.GRANTED // 사용자가 시스템 설정에서 허용
+        n.refreshPermission()
+        assertEquals(NotificationPermission.GRANTED, n.permission.value)
+        n.send("c", "d")
+        assertEquals(listOf("c"), backend.added.map { it.second })
+        assertEquals(1, commands.size)
+        assertEquals(1, backend.authRequests)
+    }
+
+    @Test
+    fun permissionNotApplicableWithoutNative() {
+        val n = notifier(HostOs.MAC, success = true, backend = FakeBackend(isAvailable = false))
+        n.start()
+        assertEquals(NotificationPermission.NOT_APPLICABLE, n.permission.value)
+        assertEquals(NotificationPermission.NOT_APPLICABLE, notifier(HostOs.LINUX, success = true).permission.value)
+    }
+
+    @Test
+    fun settingsLauncherFallsBackToGeneralPane() {
+        val calls = mutableListOf<List<String>>()
+        NotificationSettingsLauncher.open { calls += it; calls.size > 1 }
+        assertEquals(listOf("open", NotificationSettingsLauncher.APP_URL), calls[0])
+        assertEquals(listOf("open", NotificationSettingsLauncher.GENERAL_URL), calls[1])
+        calls.clear()
+        NotificationSettingsLauncher.open { calls += it; true }
+        assertEquals(1, calls.size)
     }
 }

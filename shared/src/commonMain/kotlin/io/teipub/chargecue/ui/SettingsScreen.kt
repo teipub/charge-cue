@@ -65,11 +65,25 @@ fun SettingsScreen(
     onTestNotification: () -> Unit,
     /** 내용이 제목 표시줄 아래까지 이어지는 창(macOS)에서 신호등 버튼·제목과 겹치지 않게 둘 위쪽 여백. */
     topInset: Dp = 0.dp,
+    /** 시스템에서 알림 권한이 꺼져 있을 때 true. 맨 위에 경고와 설정 열기 버튼을 보여 준다. */
+    notificationsDenied: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().padding(top = topInset).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (notificationsDenied) {
+            GroupedList {
+                GroupedListItem(showDivider = true) {
+                    Text("알림 권한이 꺼져 있어 ChargeCue 이름으로 알림을 보낼 수 없습니다.", color = MacosTheme.colorScheme.destructive)
+                }
+                GroupedListItem(showDivider = false) {
+                    PushButton("시스템 설정 열기", onClick = onOpenNotificationSettings, style = PushButtonStyle.Default)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
         // 기기
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle("기기", Modifier.weight(1f))
@@ -113,6 +127,9 @@ fun SettingsScreen(
             GroupedListItem(
                 trailing = { NumberStepper(d.cooldownMinutes, AppSettings.COOLDOWN_RANGE, step = 5) { setDefaults(d.copy(cooldownMinutes = it)) } },
             ) { Text("같은 알림 사이 최소 간격 (분)") }
+            GroupedListItem(
+                trailing = { NumberStepper(d.repeatMinutes, AppSettings.REPEAT_RANGE, step = 5) { setDefaults(d.copy(repeatMinutes = it)) } },
+            ) { Text("낮음 상태 반복 알림 (분, 0=끔)") }
             GroupedListItem(
                 showDivider = false,
                 trailing = { NumberStepper(settings.pollIntervalSeconds, AppSettings.POLL_RANGE, step = 30) { onSettingsChange(settings.copy(pollIntervalSeconds = it)) } },

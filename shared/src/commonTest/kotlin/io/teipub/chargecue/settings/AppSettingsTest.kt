@@ -35,4 +35,12 @@ class AppSettingsTest {
         assertEquals(50, e.lowThreshold)
         assertEquals(51, e.highThreshold)
     }
+
+    @Test
+    fun repeatMinutesDefaultsToOffAndIsNormalized() {
+        assertEquals(0L, AppSettings().effective("x").repeatMillis)
+        assertEquals(30 * 60_000L, AppSettings(defaults = AlertDefaults(repeatMinutes = 30)).effective("x").repeatMillis)
+        assertEquals(0, AppSettings(defaults = AlertDefaults(repeatMinutes = -5)).normalized().defaults.repeatMinutes)
+        assertEquals(1440, AppSettings(defaults = AlertDefaults(repeatMinutes = 9999)).normalized().defaults.repeatMinutes)
+    }
 }
