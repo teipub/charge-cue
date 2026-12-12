@@ -50,3 +50,7 @@ xattr -dr com.apple.quarantine /Applications/ChargeCue.app
 ## 릴리스
 
 `main`에 푸시하면 GitHub Actions가 3개 OS에서 테스트와 빌드를 수행하고, 모두 성공하면 `v<appVersionBase>.<run_number>` 태그로 정식 Release를 자동 생성합니다. 하나라도 실패하면 릴리스는 만들어지지 않습니다. 메이저/마이너 버전을 올리려면 `gradle.properties`의 `appVersionBase`를 수정하세요. 자세한 내용은 [docs/PRD.md](docs/PRD.md) 9장을 참고하세요.
+
+## 라이선스
+
+[MIT](LICENSE)
