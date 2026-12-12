@@ -56,6 +56,7 @@ interface Strings {
     val launchAtLogin: String
     val sendTestNotification: String
     val deviceDetails: String
+    val advanced: String
     val followDefaults: String
     val budsModeLabel: String
     val budsModeMin: String
@@ -125,6 +126,7 @@ object KoStrings : Strings {
     override val launchAtLogin = "로그인 시 자동 실행"
     override val sendTestNotification = "테스트 알림 보내기"
     override val deviceDetails = "세부 설정"
+    override val advanced = "고급"
     override val followDefaults = "알림 기본값 따르기"
     override val budsModeLabel = "이어버드 적용 방식"
     override val budsModeMin = "L/R 중 낮은 쪽"
@@ -185,6 +187,7 @@ object EnStrings : Strings {
     override val launchAtLogin = "Launch at login"
     override val sendTestNotification = "Send test notification"
     override val deviceDetails = "Details"
+    override val advanced = "Advanced"
     override val followDefaults = "Use alert defaults"
     override val budsModeLabel = "Earbuds mode"
     override val budsModeMin = "Lower of L/R"

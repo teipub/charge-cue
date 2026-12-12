@@ -198,12 +198,29 @@ fun main() {
         }
 
         if (settingsOpen) {
+            val windowState = rememberWindowState(width = SETTINGS_WIDTH, height = 560.dp)
+            // 내용 높이가 처음 측정되기 전에는 창을 숨겨, 임시 크기로 깜빡이지 않게 한다.
+            var sized by remember { mutableStateOf(false) }
             Window(
                 onCloseRequest = { if (trayAvailable) settingsOpen = false else { instance.close(); exitApplication() } },
                 title = I18n.strings.windowTitle,
                 icon = appIcon,
-                state = rememberWindowState(width = 520.dp, height = 760.dp),
+                state = windowState,
+                resizable = false,
+                visible = sized,
             ) {
+                var contentHeight by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
+                // sized를 키에 넣어, 창이 보인 뒤(피어 생성 후) 실제 insets로 한 번 더 보정한다.
+                LaunchedEffect(contentHeight, sized) {
+                    val h = contentHeight ?: return@LaunchedEffect
+                    // 창 장식(제목 표시줄 등) 높이. macOS는 fullWindowContent라 내용이 창 전체를 쓰므로 0.
+                    // 그 외 OS는 window.insets(보이기 전에는 0일 수 있어 sized 이후 재계산).
+                    val decoration = if (os == HostOs.MAC) 0 else window.insets.top + window.insets.bottom
+                    val maxH = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds.height - 40
+                    val target = (h.value.toInt() + decoration).coerceIn(200, maxH)
+                    windowState.size = androidx.compose.ui.unit.DpSize(SETTINGS_WIDTH, target.dp)
+                    sized = true
+                }
                 LaunchedEffect(Unit) {
                     if (os == HostOs.MAC) {
                         // 내용을 제목 표시줄 아래까지 그리고 제목 표시줄을 투명하게 해서 창 배경과 하나로 보이게 한다.
@@ -243,6 +260,7 @@ fun main() {
                         onRefresh = ::refresh,
                         onTestNotification = { notifier.send(I18n.strings.testNotificationTitle, I18n.strings.testNotificationBody) },
                         topInset = if (os == HostOs.MAC) 28.dp else 0.dp,
+                        onContentHeightChange = { contentHeight = it },
                         notificationsDenied = notificationPermission == NotificationPermission.DENIED,
                         onOpenNotificationSettings = { scope.launch(Dispatchers.IO) { NotificationSettingsLauncher.open() } },
                     )
@@ -269,3 +287,5 @@ private fun autoStartState(autoStart: AutoStart) = AutoStartUi(
     enabled = autoStart.isSupported && autoStart.isEnabled(),
     message = if (autoStart.isSupported) null else I18n.strings.autoStartInstalledOnly,
 )
+
+private val SETTINGS_WIDTH = 400.dp
