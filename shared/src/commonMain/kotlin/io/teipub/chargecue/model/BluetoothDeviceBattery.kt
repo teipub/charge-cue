@@ -1,6 +1,9 @@
 package io.teipub.chargecue.model
 
+import kotlinx.serialization.Serializable
+
 /** 배터리를 가진 구성요소. 일반 기기는 [MAIN], AirPods 계열은 [LEFT]/[RIGHT]/[CASE]. */
+@Serializable
 enum class BatteryComponent { MAIN, LEFT, RIGHT, CASE }
 
 data class BatteryReading(

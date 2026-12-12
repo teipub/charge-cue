@@ -4,6 +4,8 @@ import io.teipub.chargecue.model.BatteryComponent
 import io.teipub.chargecue.model.BluetoothDeviceBattery
 import io.teipub.chargecue.model.DeviceMerger
 import io.teipub.chargecue.provider.ProviderFactory
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.system.exitProcess
@@ -14,6 +16,8 @@ import kotlin.time.measureTimedValue
  *
  * 옵션:
  *   --dump <dir>  소스별 원본 출력을 파일로 저장 (fixture 수집용, 커밋 전 익명화할 것)
+ *   --watch       알림 엔진까지 붙여 주기적으로 수집하고 알림을 콘솔에 출력 (Ctrl+C로 종료).
+ *                 설정·상태는 build/probe-state에 저장한다. 주기는 그 디렉터리의 settings.json으로 바꾼다.
  */
 fun main(args: Array<String>) = runBlocking {
     val dumpDir = args.indexOf("--dump").takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }?.let(::File)
@@ -23,6 +27,10 @@ fun main(args: Array<String>) = runBlocking {
     if (provider.sources.isEmpty()) {
         println("지원하지 않는 OS입니다.")
         exitProcess(1)
+    }
+    if ("--watch" in args) {
+        watch(provider)
+        return@runBlocking
     }
 
     val (outcomes, elapsed) = measureTimedValue { provider.fetchDetailed() }
@@ -47,6 +55,33 @@ fun main(args: Array<String>) = runBlocking {
     println("=== 병합 결과 (${merged.size}개) ===")
     merged.sortedWith(compareByDescending<BluetoothDeviceBattery> { it.isConnected }.thenBy { it.name })
         .forEach { println(format(it)) }
+}
+
+private suspend fun watch(provider: io.teipub.chargecue.model.BluetoothBatteryProvider) {
+    val dir = java.nio.file.Paths.get("build", "probe-state").toAbsolutePath()
+    val monitor = io.teipub.chargecue.monitor.BatteryMonitor(
+        provider = provider,
+        store = io.teipub.chargecue.platform.FileStateStore(dir),
+        onNotification = { println(">>> 알림: ${it.title} — ${it.body}") },
+        clock = System::currentTimeMillis,
+    )
+    val s = monitor.currentSettings
+    println("상태 디렉터리: $dir")
+    println("주기 ${s.pollIntervalSeconds}초, Low ${s.defaults.lowThreshold}% 이하, High ${s.defaults.highThreshold}% 이상\n")
+    coroutineScope {
+        launch {
+            monitor.snapshot.collect { snap ->
+                if (snap.lastPollAt == null) return@collect
+                val time = java.time.LocalTime.now().withNano(0)
+                snap.lastError?.let { println("[$time] 수집 실패: $it") }
+                snap.devices.forEach { d ->
+                    println("[$time] ${if (d.isConnected) "연결됨  " else "연결끊김"}  ${d.name.ifBlank { d.id }} — " +
+                        d.readings.joinToString(" · ") { "${it.component} ${it.level}%" }.ifEmpty { "잔량 미지원" })
+                }
+            }
+        }
+        monitor.run()
+    }
 }
 
 private fun format(d: BluetoothDeviceBattery): String {
