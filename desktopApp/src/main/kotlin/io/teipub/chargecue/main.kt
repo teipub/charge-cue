@@ -10,6 +10,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
@@ -212,8 +218,15 @@ fun main() {
             val windowState = rememberWindowState(width = SETTINGS_WIDTH, height = 560.dp)
             // 내용 높이가 처음 측정되기 전에는 창을 숨겨, 임시 크기로 깜빡이지 않게 한다.
             var sized by remember { mutableStateOf(false) }
+            val closeSettings = { if (trayAvailable) settingsOpen = false else { instance.close(); exitApplication() } }
             Window(
-                onCloseRequest = { if (trayAvailable) settingsOpen = false else { instance.close(); exitApplication() } },
+                onCloseRequest = closeSettings,
+                // 메뉴 막대가 없는 앱이라 ⌘W(그 외 OS는 Ctrl+W)와 Esc를 직접 처리한다.
+                onPreviewKeyEvent = { e ->
+                    val closeKey = e.key == Key.Escape ||
+                        (e.key == Key.W && (if (os == HostOs.MAC) e.isMetaPressed else e.isCtrlPressed))
+                    if (e.type == KeyEventType.KeyDown && closeKey) { closeSettings(); true } else false
+                },
                 title = I18n.strings.windowTitle,
                 icon = appIcon,
                 state = windowState,
