@@ -46,17 +46,17 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            task: packageDmg
+            task: packageReleaseDmg
             dir: dmg
             ext: dmg
             out: ChargeCue-${{ needs.version.outputs.version }}-arm64.dmg
           - os: windows-latest
-            task: packageMsi
+            task: packageReleaseMsi
             dir: msi
             ext: msi
             out: ChargeCue-${{ needs.version.outputs.version }}-x64.msi
           - os: ubuntu-latest
-            task: packageDeb
+            task: packageReleaseDeb
             dir: deb
             ext: deb
             out: charge-cue_${{ needs.version.outputs.version }}_amd64.deb
@@ -80,7 +80,7 @@ jobs:
         run: ./gradlew :desktopApp:${{ matrix.task }} -PappVersion=${{ needs.version.outputs.version }}
       - name: 산출물 이름 정리
         run: |
-          dir=desktopApp/build/compose/binaries/main/${{ matrix.dir }}
+          dir=desktopApp/build/compose/binaries/main-release/${{ matrix.dir }}
           ls -l "$dir"
           # 예상 파일명이 다를 수 있어 확장자 기준으로 단일 파일을 찾는다
           files=("$dir"/*.${{ matrix.ext }})

@@ -12,7 +12,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.coroutinesSwing)
 
-    implementation(libs.compose.uiToolingPreview)
 }
 
 // compose-macos-ui가 전이 의존하는 decorated-window-tao는 Dispatchers.Main을 tao 이벤트 루프로 가로채
@@ -59,6 +58,14 @@ compose.desktop {
                 packageName = "charge-cue"
                 iconFile.set(project.file("icons/icon.png"))
             }
+        }
+
+        // 릴리스 빌드: ProGuard로 미사용 클래스를 제거해 설치 파일 크기를 줄인다.
+        // 난독화는 끄고(스택 트레이스·로거 이름 유지) 축소(shrink)만 한다.
+        buildTypes.release.proguard {
+            isEnabled.set(true)
+            obfuscate.set(false)
+            configurationFiles.from(project.file("proguard-rules.pro"))
         }
     }
 }
